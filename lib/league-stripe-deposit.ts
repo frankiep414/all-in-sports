@@ -1,6 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {regularCardPriceCents} from './dual-payment-pricing';
-import {depositCents, type LeagueId, leagues} from './winter-leagues';
+import {depositCents, soloCents, type LeagueId, leagues} from './winter-leagues';
 
 export const cardDepositCents = regularCardPriceCents(depositCents);
 export const leagueStripeEnabled = () =>
@@ -9,7 +9,7 @@ export const leagueStripeEnabled = () =>
   process.env.PICKUP_STRIPE_LIVE_SECRET_KEY?.startsWith('sk_live_') &&
   process.env.PICKUP_STRIPE_LIVE_WEBHOOK_SECRET?.startsWith('whsec_');
 
-const checkoutFields = 'id,team_name,stripe_deposit_attempt,stripe_deposit_started_at,stripe_deposit_session_id';
+const checkoutFields = 'id,registration_type,stripe_deposit_attempt,stripe_deposit_started_at,stripe_deposit_session_id';
 const origin = 'https://allinsportsnj.com';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
@@ -71,6 +71,7 @@ export async function startLeagueStripeDeposit(db: SupabaseClient, league: Leagu
     row = claim.data;
   }
   const attempt = row.stripe_deposit_attempt;
+  const solo = row.registration_type === 'solo';
   const form = new URLSearchParams({
     mode: 'payment',
     client_reference_id: row.id,
@@ -80,10 +81,11 @@ export async function startLeagueStripeDeposit(db: SupabaseClient, league: Leagu
     'payment_method_types[0]': 'card',
     'metadata[flow]': 'winter_league_deposit',
     'metadata[attempt]': attempt,
+    ...(solo ? {'metadata[registration_type]': 'solo'} : {}),
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'usd',
-    'line_items[0][price_data][unit_amount]': String(cardDepositCents),
-    'line_items[0][price_data][product_data][name]': leagues[league].title + ' — Team deposit',
+    'line_items[0][price_data][unit_amount]': String(solo ? regularCardPriceCents(soloCents) : cardDepositCents),
+    'line_items[0][price_data][product_data][name]': leagues[league].title + (solo ? ' — Individual season registration' : ' — Team deposit'),
     expires_at: String(Math.floor(Date.parse(row.stripe_deposit_started_at) / 1000) + 3600),
   });
   const session = await stripeRequest('', form, attempt);
@@ -99,18 +101,20 @@ export async function startLeagueStripeDeposit(db: SupabaseClient, league: Leagu
 export async function applyLeagueStripeDeposit(db: SupabaseClient, session: any) {
   const id = session.client_reference_id;
   const attempt = session.metadata?.attempt;
+  const solo = session.metadata?.registration_type === 'solo';
+  const baseCents = solo ? soloCents : depositCents;
   if (session.metadata?.flow !== 'winter_league_deposit' || session.object !== 'checkout.session' ||
-      session.livemode !== true || session.mode !== 'payment' || session.amount_total !== cardDepositCents ||
+      session.livemode !== true || session.mode !== 'payment' || session.amount_total !== regularCardPriceCents(baseCents) ||
       session.currency !== 'usd' || typeof id !== 'string' || !uuid.test(id) ||
       typeof attempt !== 'string' || !uuid.test(attempt) ||
       typeof session.id !== 'string' || !session.id.startsWith('cs_live_')) return;
   const paid = session.status === 'complete' && session.payment_status === 'paid';
   const expired = session.status === 'expired' && session.payment_status === 'unpaid';
   if (!paid && !expired) return;
-  const update = paid ? {paid_cents: depositCents, stripe_deposit_session_id: session.id} :
+  const update = paid ? {paid_cents: baseCents, stripe_deposit_session_id: session.id} :
     {stripe_deposit_attempt: null, stripe_deposit_started_at: null, stripe_deposit_session_id: null};
   const {error} = await db.from('winter_league_registrations').update(update)
-    .eq('id', id).eq('stripe_deposit_attempt', attempt).eq('paid_cents', 0)
+    .eq('id', id).eq('registration_type', solo ? 'solo' : 'team').eq('stripe_deposit_attempt', attempt).eq('paid_cents', 0)
     .not('slot', 'is', null).is('reported_at', null)
     .or('stripe_deposit_session_id.is.null,stripe_deposit_session_id.eq.' + session.id);
   if (error) throw error;

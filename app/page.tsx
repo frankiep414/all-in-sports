@@ -186,7 +186,7 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const destination = params.get('returnTo') || '';
     // Only allow known, internal sign-in destinations (never external redirects).
-    if (destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?') || destination === '/compete/register?league=mens' || destination === '/compete/register?league=coed' || destination === '/admin/leagues') return destination;
+    if (destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?') || /^\/compete\/register\?league=(mens|coed)(&type=(team|solo))?$/.test(destination) || destination === '/admin/leagues') return destination;
     return null;
   }
 
@@ -833,8 +833,8 @@ if (pickupReturn) window.location.replace(pickupReturn);
                 <h3>{league.title}</h3>
                 <p><CalendarDays size={17}/>{league.start} · 9:30–11 PM</p>
                 <p><MapPin size={17}/>Sofive Carlstadt</p>
-                <p className="featuredLeagueNote">$875 per team · $250 deposit</p>
-                <span className="featuredAction">REGISTER YOUR TEAM <ArrowRight size={18}/></span>
+                <p className="featuredLeagueNote">$875 team · $105 solo</p>
+                <span className="featuredAction">REGISTER FOR LEAGUE <ArrowRight size={18}/></span>
               </div>
             </a>
           ))}
