@@ -80,6 +80,8 @@ export default function MyAllInPage() {
   const [overallStatus,setOverallStatus]=useState('unrated');
   const [careerGames,setCareerGames]=useState<number|null>(null);
   const [careerGoals,setCareerGoals]=useState<number|null>(null);
+  const [careerWins,setCareerWins]=useState<number|null>(null);
+  const [winCoverage,setWinCoverage]=useState<{verified:number;total:number}|null>(null);
   const [careerAssists,setCareerAssists]=useState<number|null>(null);
   const [careerSaves,setCareerSaves]=useState<number|null>(null);
   const [careerPassAccuracy,setCareerPassAccuracy]=useState<number|null>(null);
@@ -96,7 +98,11 @@ export default function MyAllInPage() {
       if(!session?.access_token)throw new Error('AIR sign-in unavailable');
       const response=await fetch('/api/player/air-sessions',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
       if(!response.ok)throw new Error('AIR history unavailable');
-      const result=await response.json();if(active){setAirSessions(result.sessions||[]);setOverallAir(result.overall_air);setOverallStatus(result.overall_status||'unrated');setCareerGames(result.games_complete && typeof result.games_played==='number'?result.games_played:null);setCareerGoals(typeof result.career_goals==='number'?result.career_goals:null);setCareerAssists(typeof result.career_assists==='number'?result.career_assists:null);setCareerSaves(typeof result.career_saves==='number'?result.career_saves:null);setCareerPassAccuracy(typeof result.goalkeeper_pass_accuracy==='number'?result.goalkeeper_pass_accuracy:null);setIsGoalkeeper(result.player_position==='goalkeeper');}
+      const result=await response.json();
+      if(active){
+        setCareerWins(typeof result.career_wins==='number'?result.career_wins:null);
+        setWinCoverage({verified:result.wins_verified_sessions??0,total:result.rating_sessions??0});
+        setAirSessions(result.sessions||[]);setOverallAir(result.overall_air);setOverallStatus(result.overall_status||'unrated');setCareerGames(result.games_complete && typeof result.games_played==='number'?result.games_played:null);setCareerGoals(typeof result.career_goals==='number'?result.career_goals:null);setCareerAssists(typeof result.career_assists==='number'?result.career_assists:null);setCareerSaves(typeof result.career_saves==='number'?result.career_saves:null);setCareerPassAccuracy(typeof result.goalkeeper_pass_accuracy==='number'?result.goalkeeper_pass_accuracy:null);setIsGoalkeeper(result.player_position==='goalkeeper');}
     })().catch(()=>{if(active)setAirError(true);}).finally(()=>{if(active)setAirLoading(false);});
     return()=>{active=false;};
   },[]);
@@ -326,10 +332,12 @@ export default function MyAllInPage() {
                 <span>{isGoalkeeper?'PASS %':'ASSISTS'}</span>
               </div>
               <div>
-                <strong>—</strong>
+                <strong>{airLoading?'…':airError?'—':careerWins??'—'}</strong>
                 <span>RECORDED WINS</span>
               </div>
             </div>
+            {winCoverage && winCoverage.verified>0 && winCoverage.verified<winCoverage.total &&
+              <p>Wins verified for {winCoverage.verified} of {winCoverage.total} sessions.</p>}
           </section>
         </div>
 

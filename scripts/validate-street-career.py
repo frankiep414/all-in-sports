@@ -28,6 +28,28 @@ def assigned_stats(players, street_ids):
     }
 
 
+def fixture_wins(match, street_ids, expected_games):
+    """Return a win count only when the source covers every assigned game."""
+    ids = set(street_ids)
+    games = {}
+    for fixture in match["fixtures"]:
+        data = fixture["match_data"]
+        teams = data["team_assignments"]
+        matching_sides = [side for side in ("teamA", "teamB") if ids.intersection(teams[side])]
+        if not matching_sides:
+            continue
+        if len(matching_sides) != 1 or fixture["id"] in games:
+            return None
+        score = data.get("match_score") or {}
+        scores = [score.get(side) for side in ("teamA", "teamB")]
+        if any(type(value) is not int or value < 0 for value in scores):
+            return None
+        side = matching_sides[0]
+        opponent = "teamB" if side == "teamA" else "teamA"
+        games[fixture["id"]] = score[side] > score[opponent]
+    return sum(games.values()) if len(games) == expected_games else None
+
+
 def validate(manifest_path, snapshot):
     manifest = json.loads(manifest_path.read_text())
     rows = {row["id"]: row for row in snapshot}
@@ -61,6 +83,8 @@ def validate(manifest_path, snapshot):
             if row["player_id"] != entry["player_id"] or row["session_date"] != session["date"]:
                 raise ValueError(f"AIR row identity or date changed for {row_id}")
             expected = assigned_stats(players, street_ids)
+            if "fixtures_won" in row:
+                expected["fixtures_won"] = fixture_wins(match, street_ids, expected["fixtures_played"])
             for field, value in expected.items():
                 if row[field] != value:
                     issues.append(f"AIR row {row_id} {field}: database {row[field]}, STREET {value}")
