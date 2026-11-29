@@ -2881,6 +2881,50 @@ padding: 40px 24px 50px;
   margin: 0 auto;
 }
 
+.launchpadLeagueRegistration {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #95d9ff;
+  color: #08101a;
+  text-decoration: none;
+}
+
+.launchpadLeagueRegistration > svg {
+  flex-shrink: 0;
+}
+
+.launchpadLeagueRegistration strong,
+.launchpadLeagueRegistration small {
+  display: block;
+}
+
+.launchpadLeagueRegistration strong {
+  font-size: clamp(15px, 3.7vw, 19px);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.launchpadLeagueRegistration small {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.launchpadLeagueRegistration:hover {
+  background: #bce8ff;
+}
+
+.launchpadLeagueRegistration:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
 .launchpadIntro {
   text-align: center;
   margin-bottom: 45px;

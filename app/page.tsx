@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import AuthWelcome from './AuthWelcome';
+import {leagues} from '../lib/winter-leagues';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -156,6 +157,8 @@ export default function Home() {
       .catch(()=>{});
     return ()=>{active=false;};
   },[]);
+  const mensRegistrationOpen = Date.now() < Date.parse(leagues.mens.startsAt);
+  const coedRegistrationOpen = Date.now() < Date.parse(leagues.coed.startsAt);
   const charityUpcoming = Date.now() < new Date('2026-11-01T00:00:00-04:00').getTime();
   const [showAuthWelcome, setShowAuthWelcome] = useState(false);
   const [showPlayerSignup, setShowPlayerSignup] = useState(false);
@@ -631,8 +634,20 @@ if (pickupReturn) window.location.replace(pickupReturn);
       <p className="launchpadSubtitle">
         Play soccer. Compete. Meet people. Go All In.
       </p>
-    </div>
+    {(mensRegistrationOpen || coedRegistrationOpen) && (
+      <a className="launchpadLeagueRegistration" href="/compete">
+        <CalendarDays size={23} aria-hidden="true" />
+        <span>
+          <strong>Indoor League Registration Open</strong>
+          <small>{mensRegistrationOpen && coedRegistrationOpen
+            ? 'Men’s · Dec 15 / Coed · Dec 16'
+            : mensRegistrationOpen ? 'Men’s · Dec 15' : 'Coed · Dec 16'}</small>
+        </span>
+        <ArrowRight size={20} aria-hidden="true" />
+      </a>
+    )}
 <a href="/leaderboards" style={{display:"inline-flex",alignItems:"center",gap:10,padding:"14px 20px",margin:"0 0 18px",background:"#fbbf24",color:"#111827",borderRadius:12,fontWeight:900,textDecoration:"none",width:"fit-content"}}><Trophy size={20}/> VIEW CAREER LEADERBOARDS <ArrowRight size={18}/></a>
+    </div>
 <a href="/my-all-in" className="launchpadPlayer">
   <img
     src="/all-in-player.png"
