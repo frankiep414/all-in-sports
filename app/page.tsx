@@ -183,7 +183,7 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const destination = params.get('returnTo') || '';
     // Only allow known, internal sign-in destinations (never external redirects).
-    if (destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?')) return destination;
+    if (destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?') || destination === '/compete/register?league=mens' || destination === '/compete/register?league=coed' || destination === '/admin/leagues') return destination;
     return null;
   }
 
@@ -608,8 +608,8 @@ if (pickupReturn) window.location.replace(pickupReturn);
           <a href="/game-recaps"><Trophy size={16}/><span>Latest Game Recap · Ratings Friday</span><ArrowRight size={15}/></a>
           <a href="/leaderboards"><Trophy size={16}/><span>Career Leaders · All-Time Stats</span><ArrowRight size={15}/></a>
           {featuredGames.map(game=><a href={`/play?game=${encodeURIComponent(game.id)}`} key={game.id}><Play size={16}/><span>Next Pickup: {game.title}</span><ArrowRight size={15}/></a>)}
-          <a href="/compete"><Trophy size={16}/><span>Men's League · Dec 8</span><ArrowRight size={15}/></a>
-          <a href="/compete"><Trophy size={16}/><span>Coed League · Dec 9</span><ArrowRight size={15}/></a>
+          <a href="/compete"><Trophy size={16}/><span>Men's League · Dec 15</span><ArrowRight size={15}/></a>
+          <a href="/compete"><Trophy size={16}/><span>Coed League · Dec 16</span><ArrowRight size={15}/></a>
           {charityUpcoming && <a href="/play-for-carmita"><CalendarDays size={16}/><span>Play for Carmita · Oct 31</span><ArrowRight size={15}/></a>}
         </div>
       </aside>
@@ -808,18 +808,18 @@ if (pickupReturn) window.location.replace(pickupReturn);
             </a>
           ))}
           {[
-            {title:"Men's Tuesday League",start:"Tuesday, December 8",day:"Tuesdays"},
-            {title:"Coed Wednesday League",start:"Wednesday, December 9",day:"Wednesdays"}
+            {title:"Men's Tuesday League",start:"Tuesday, December 15",id:"mens"},
+            {title:"Coed Wednesday League",start:"Wednesday, December 16",id:"coed"}
           ].map(league=>(
-            <a className="featuredCard featuredLeague" href="/compete" key={league.title}>
-              <div className="featuredCardVisual"><Trophy size={38}/><span>REGISTRATION OPENING SOON</span></div>
+            <a className="featuredCard featuredLeague" href={`/compete/register?league=${league.id}`} key={league.title}>
+              <div className="featuredCardVisual"><Trophy size={38}/><span>TEAM REGISTRATION</span></div>
               <div className="featuredCardBody">
                 <span className="featuredCategory">COMPETE · UPCOMING LEAGUE</span>
                 <h3>{league.title}</h3>
                 <p><CalendarDays size={17}/>{league.start} · 9:30–11 PM</p>
                 <p><MapPin size={17}/>Sofive Carlstadt</p>
-                <p className="featuredLeagueNote">Planned league · {league.day} · Details subject to confirmation</p>
-                <span className="featuredAction">SEE LEAGUE DETAILS <ArrowRight size={18}/></span>
+                <p className="featuredLeagueNote">$875 per team · $250 deposit</p>
+                <span className="featuredAction">REGISTER YOUR TEAM <ArrowRight size={18}/></span>
               </div>
             </a>
           ))}

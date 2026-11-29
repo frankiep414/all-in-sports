@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {leagueIds, leagues, leagueVenue} from '../../lib/winter-leagues';
 
 export default function Page() {
   return (
@@ -11,19 +12,19 @@ export default function Page() {
         <p style={{color:'#95d9ff',letterSpacing:4,fontWeight:800}}>COMPETE // ALL IN SPORTS</p>
         <h1 style={{fontSize:'clamp(42px,8vw,96px)',lineHeight:1.02,margin:'18px 0',fontWeight:900}}>Bring your team. Chase the title.</h1>
         <h2 style={{fontSize:'clamp(20px,3vw,30px)',color:'#95d9ff',margin:'20px 0'}}>Leagues & Tournaments</h2>
-        <p style={{fontSize:19,lineHeight:1.7,color:'#b8c1d0',maxWidth:730}}>Explore competitive soccer with All In Sports. Two upcoming league opportunities are being planned for November at Sofive Carlstadt. Registration will open soon; details are subject to confirmation.</p>
+        <p style={{fontSize:19,lineHeight:1.7,color:'#b8c1d0',maxWidth:730}}>Seven weeks of indoor soccer at Sofive Carlstadt. Professional refs included. Every game is recorded, and player ratings and stats are shared after every game.</p>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:20,marginTop:40}}>
-          {[
-            {name:"Men's Tuesday League",day:"Tuesdays",date:"December 8, 2026"},
-            {name:"Coed Wednesday League",day:"Wednesdays",date:"December 9, 2026"}
-          ].map(league=><article key={league.name} style={{border:'1px solid #38536a',borderRadius:18,padding:28,background:'#111820'}}>
-            <p style={{color:'#95d9ff',fontWeight:800,fontSize:13,letterSpacing:1.5,marginTop:0}}>REGISTRATION OPEN SOON</p>
-            <h3 style={{fontSize:25,margin:'8px 0 20px'}}>{league.name}</h3>
-            <p><strong>Location:</strong> Sofive Carlstadt</p>
-            <p><strong>First night:</strong> {league.date}</p>
-            <p><strong>Schedule:</strong> {league.day}, 9:30–11:00 PM</p>
-            <p style={{color:'#b8c1d0',fontSize:14,marginBottom:0}}>Planned league — final details and registration to be announced.</p>
-          </article>)}
+          {leagueIds.map(id => {
+            const league = leagues[id];
+            return <article key={id} style={{border:'1px solid #38536a',borderRadius:18,padding:28,background:'#111820'}}>
+              <h3 style={{fontSize:25,margin:'8px 0 20px'}}>{league.title}</h3>
+              <p>{league.day}s · 9:30–11:00 p.m. · Starts {league.date}</p>
+              <p>{leagueVenue}</p>
+              <p><strong>$875 per team</strong> · $250 deposit, $625 paid weekly</p>
+              <p>8 team spots · Championship trophy and shirts</p>
+              <Link href={'/compete/register?league=' + id} style={{display:'inline-block',padding:'13px 20px',borderRadius:10,background:'#95d9ff',color:'#08101a',fontWeight:800,textDecoration:'none'}}>REGISTER YOUR TEAM →</Link>
+            </article>;
+          })}
         </div>
         <section style={{marginTop:36}} aria-labelledby="tournaments-heading">
           <h2 id="tournaments-heading" style={{fontSize:28,margin:'0 0 18px'}}>Upcoming Tournaments</h2>
