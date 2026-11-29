@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { after } from 'next/server';
-import { sendPickupTransactional } from '@/lib/pickup-transactional-notifications';
+import { sendPickupTransactional } from '../../../../lib/pickup-transactional-notifications';
 
 async function getAdmin(request: Request) {
  const token=request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
