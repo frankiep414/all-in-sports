@@ -634,7 +634,6 @@ if (pickupReturn) window.location.replace(pickupReturn);
       <p className="launchpadSubtitle">
         Play soccer. Compete. Meet people. Go All In.
       </p>
-    </div>
     {(mensRegistrationOpen || coedRegistrationOpen) && (
       <a className="launchpadLeagueRegistration" href="/compete">
         <CalendarDays size={23} aria-hidden="true" />
@@ -648,6 +647,7 @@ if (pickupReturn) window.location.replace(pickupReturn);
       </a>
     )}
 <a href="/leaderboards" style={{display:"inline-flex",alignItems:"center",gap:10,padding:"14px 20px",margin:"0 0 18px",background:"#fbbf24",color:"#111827",borderRadius:12,fontWeight:900,textDecoration:"none",width:"fit-content"}}><Trophy size={20}/> VIEW CAREER LEADERBOARDS <ArrowRight size={18}/></a>
+    </div>
 <a href="/my-all-in" className="launchpadPlayer">
   <img
     src="/all-in-player.png"
