@@ -1,5 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 export const dynamic='force-dynamic';
+export const revalidate=0;
+export const fetchCache='force-no-store';
 export async function GET(){
  const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
  const key=process.env.SUPABASE_SECRET_KEY;
@@ -31,6 +33,6 @@ export async function GET(){
    byPlayer.set(s.player_id,row);
   }
   const leaders=[...byPlayer.values()].map(({rating_sum,rating_weight,...p})=>({...p,air_rating:rating_weight?Math.round(rating_sum/rating_weight*100)/100:null})).sort((a,b)=>b.goals-a.goals||b.assists-a.assists||a.name.localeCompare(b.name));
-  return Response.json({leaders,source:'confirmed_air_sessions',note:'Career totals include confirmed AIR sessions only. Separate match-stat imports are excluded to prevent double counting. Appearances reflect unique attended session dates, not individual pickup games.'},{headers:{'Cache-Control':'public, s-maxage=300, stale-while-revalidate=600'}});
+  return Response.json({leaders,source:'confirmed_air_sessions',note:'Career totals include confirmed AIR sessions only. Separate match-stat imports are excluded to prevent double counting. Appearances reflect unique attended session dates, not individual pickup games.'},{headers:{'Cache-Control':'no-store, max-age=0, must-revalidate'}});
  }catch(e){console.error('Career leaderboard failed',e);return Response.json({error:'Unable to load career leaders'},{status:503});}
 }
