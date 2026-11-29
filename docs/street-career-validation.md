@@ -13,3 +13,8 @@ assignments overlap across opposing sides, scores are missing, or verified
 fixture coverage differs from `fixtures_played`. Use zero for a fully verified
 session with no wins. Include `fixtures_won` in the proposed and read-back
 snapshots so the validator compares it with STREET.
+
+For new recaps, include the session division (Men or Coed) and role (outfield or GK)
+in each confirmed row's source label. Game Recaps reads those rows automatically
+and uses Open for records without a division label. Verify the new date and each
+published division from the homepage’s Latest Game Recap link.
