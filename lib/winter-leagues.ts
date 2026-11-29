@@ -9,3 +9,5 @@ export const isLeagueId = (value: unknown): value is LeagueId => value === 'mens
 export const leagueVenue = 'Sofive Carlstadt · 2 Palmer Terrace, Carlstadt, NJ 07072';
 export const depositCents = 25000;
 export const totalCents = 87500;
+
+export const soloCents = 10500;

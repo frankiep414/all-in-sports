@@ -21,8 +21,9 @@ export default function Page() {
               <p>{league.day}s · 9:30–11:00 p.m. · Starts {league.date}</p>
               <p>{leagueVenue}</p>
               <p><strong>$875 per team</strong> · $250 deposit, $625 paid weekly</p>
+              <p><strong>$105 per solo player</strong> · Full seven-week season</p>
               <p>8 team spots · Championship trophy and shirts</p>
-              <Link href={'/compete/register?league=' + id} style={{display:'inline-block',padding:'13px 20px',borderRadius:10,background:'#95d9ff',color:'#08101a',fontWeight:800,textDecoration:'none'}}>REGISTER YOUR TEAM →</Link>
+              <Link href={'/compete/register?league=' + id} style={{display:'inline-block',padding:'13px 20px',borderRadius:10,background:'#95d9ff',color:'#08101a',fontWeight:800,textDecoration:'none'}}>REGISTER TEAM OR SOLO →</Link>
             </article>;
           })}
         </div>
