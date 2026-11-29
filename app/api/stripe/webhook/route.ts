@@ -1,3 +1,4 @@
+import {applyLeagueStripeDeposit} from '../../../../lib/league-stripe-deposit';
 import {pickupPaymentConfirmedEmail} from '../../../../lib/notification-email-templates';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
@@ -102,8 +103,16 @@ export async function POST(request:Request){
   const event=JSON.parse(raw);
   if(typeof event.id!=='string'||typeof event.type!=='string'||event.livemode!==live)
    return Response.json({error:'Invalid test event'},{status:400});
-  if(event.type!=='checkout.session.completed')return Response.json({received:true});
   const session=event.data?.object;
+  if(live && session?.metadata?.flow==='winter_league_deposit' &&
+     ['checkout.session.completed','checkout.session.expired'].includes(event.type)){
+   const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
+   const key=process.env.SUPABASE_SECRET_KEY;
+   if(!url||!key)return Response.json({error:'Database unavailable'},{status:503});
+   await applyLeagueStripeDeposit(createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),session);
+   return Response.json({received:true});
+  }
+  if(event.type!=='checkout.session.completed')return Response.json({received:true});
   if(session?.object!=='checkout.session'||session.mode!=='payment'||session.payment_status!=='paid'||
      typeof session.id!=='string'||typeof session.amount_total!=='number'||session.currency!=='usd')
    return Response.json({received:true});
