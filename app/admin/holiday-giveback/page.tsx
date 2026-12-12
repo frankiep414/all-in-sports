@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
-type Registration = { balance_paid_at: string | null; id: string; registration_type: string; contact_name: string; contact_email: string; contact_phone: string | null; team_name: string | null; activities: string[]; amount_cents: number; payment_status: string; created_at: string; paid_at: string | null; confirmation_email_status: string; confirmation_email_sent_at: string | null; confirmation_email_id: string | null };
+type Registration = { payment_method: string; zelle_memo: string | null; zelle_reported_at: string | null; balance_paid_at: string | null; id: string; registration_type: string; contact_name: string; contact_email: string; contact_phone: string | null; team_name: string | null; activities: string[]; amount_cents: number; payment_status: string; created_at: string; paid_at: string | null; confirmation_email_status: string; confirmation_email_sent_at: string | null; confirmation_email_id: string | null };
 type Report = { registrations: Registration[]; totalCount: number; truncated: boolean; paidCount: number; paidAmountCents: number };
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 function csvCell(value: unknown) { return '"' + String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replace(/"/g, '""') + '"'; }
@@ -63,15 +63,15 @@ export default function HolidayAdminPage() {
     finally { setBusy(false); }
   }
   useEffect(() => { void refresh(); }, []);
-  async function recordBalance(r: Registration) {
-    if (busy || !window.confirm((r.balance_paid_at ? 'Undo the $400 payment record for ' : 'Confirm you received $400 from ') + r.team_name + '? This will not charge or refund a card.')) return;
+  async function updatePayment(r: Registration, deposit = false) {
+    if (busy || !window.confirm(deposit ? (r.payment_status === 'paid' ? 'Retry the confirmation email?' : 'Confirm you received $125 by Zelle from ' + r.team_name + ' with memo ' + r.zelle_memo + '?') : (r.balance_paid_at ? 'Undo the $400 payment record for ' : 'Confirm you received $400 from ') + r.team_name + '? This will not charge or refund a card.')) return;
     setBusy(true);
     try {
       const { data: { session } } = await client().auth.getSession();
       if (!session) throw new Error('Sign in again.');
       const res = await fetch('/api/admin/holiday-giveback', {
         method:'PATCH', headers:{Authorization:'Bearer ' + session.access_token,'Content-Type':'application/json'},
-        body:JSON.stringify({id:r.id, previous:r.balance_paid_at})
+        body:JSON.stringify(deposit ? {id:r.id,action:'confirmZelle'} : {id:r.id,previous:r.balance_paid_at})
       });
       if (!res.ok) throw new Error((await res.json()).error || 'Update failed');
       await refresh();
@@ -80,8 +80,8 @@ export default function HolidayAdminPage() {
   }
   function downloadCsv() {
     if (!report) return;
-    const headings = ['ID','Type','Name','Email','Phone','Team','Activities','Deposit USD','Payment Status','Email Status','Email Accepted At','Resend Email ID','Created At','Paid At','Balance Paid At','Collected USD','Due USD'];
-    const lines = report.registrations.map(r => [r.id,r.registration_type,r.contact_name,r.contact_email,r.contact_phone,r.team_name,r.activities.join(' / '),(r.amount_cents / 100).toFixed(2),r.payment_status,r.confirmation_email_status,r.confirmation_email_sent_at,r.confirmation_email_id,r.created_at,r.paid_at,r.balance_paid_at,r.payment_status==='paid'?(r.balance_paid_at?525:125):0,r.payment_status==='paid'&&!r.balance_paid_at?400:0].map(csvCell).join(','));
+    const headings = ['ID','Type','Name','Email','Phone','Team','Activities','Deposit USD','Method','Zelle Memo','Reported At','Payment Status','Email Status','Email Accepted At','Resend Email ID','Created At','Paid At','Balance Paid At','Collected USD','Due USD'];
+    const lines = report.registrations.map(r => [r.id,r.registration_type,r.contact_name,r.contact_email,r.contact_phone,r.team_name,r.activities.join(' / '),(r.amount_cents / 100).toFixed(2),r.payment_method,r.zelle_memo,r.zelle_reported_at,r.payment_status,r.confirmation_email_status,r.confirmation_email_sent_at,r.confirmation_email_id,r.created_at,r.paid_at,r.balance_paid_at,r.payment_status==='paid'?(r.balance_paid_at?525:125):0,r.payment_status==='paid'&&!r.balance_paid_at?400:0].map(csvCell).join(','));
     const csv = [headings.map(csvCell).join(','), ...lines].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const href = URL.createObjectURL(blob);
@@ -96,7 +96,7 @@ export default function HolidayAdminPage() {
   return <main style={{ minHeight: '100vh', background: '#0c1018', color: '#fff', padding: '30px max(20px, 4vw)' }}>
     <Link href="/holiday-giveback" style={{ color: '#e2b8ff' }}>← Back to tournament</Link>
     <h1>Holiday Giveback Cup · Registrations</h1>
-    <p>Stripe confirms $125 deposits. Record the $400 balance here after collecting it separately. Records are separated by Stripe payment mode (live in Production, test in Preview).</p>
+    <p>Verify each $125 Zelle deposit against your bank using the team memo. Stripe confirms card payments. Record the $400 balance here after collecting it separately. Records are separated by Stripe payment mode (live in Production, test in Preview).</p>
     {!signedIn && <section style={{ maxWidth: 430, padding: 24, margin: '22px 0', border: '1px solid #394357', borderRadius: 14, background: '#141c29' }}>
       <h2 style={{ marginTop: 0 }}>Admin sign in</h2>
       <p>Use the email associated with your authorized All In Sports admin account.</p>
@@ -115,7 +115,7 @@ export default function HolidayAdminPage() {
     {message && <p role="status">{message}</p>}
     {report && <>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: '24px 0' }}>
-        <strong>Stripe deposits: {money(report.paidAmountCents)}</strong>
+        <strong>Verified deposits: {money(report.paidAmountCents)}</strong>
         <strong>Total collected: {money(report.paidAmountCents + (paidTeams - outstanding) * 40000)}</strong>
         <strong>Reserved teams: {paidTeams}</strong>
         <strong>Outstanding balances: {money(outstanding * 40000)}</strong>
@@ -131,8 +131,14 @@ export default function HolidayAdminPage() {
             <td style={{ ...cellStyle, minWidth: 150 }}>{new Date(r.created_at).toLocaleString()}</td>
             <td style={cellStyle}>{r.registration_type}</td><td style={{ ...cellStyle, minWidth: 155 }}>{r.contact_name}</td><td style={{ ...cellStyle, minWidth: 130 }}>{r.team_name || '—'}</td>
             <td style={{ ...cellStyle, minWidth: 135 }}>{r.activities.join(', ')}</td><td style={emailCellStyle}>{r.contact_email}</td><td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{r.contact_phone || '—'}</td>
-            <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{money(r.amount_cents)}</td><td style={cellStyle}>{r.payment_status}</td><td style={cellStyle}>{r.payment_status !== 'paid' ? 'Not reserved' : <><span>{r.balance_paid_at ? 'Paid ' + new Date(r.balance_paid_at).toLocaleDateString() : '$400 due'}</span>
-              <button type="button" disabled={busy} onClick={()=>recordBalance(r)} style={{display:'block',padding:8,borderRadius:6,background:'#ffe098',color:'#111',whiteSpace:'nowrap'}}>{r.balance_paid_at ? 'Undo payment record' : 'Record $400 received'}</button></>}</td><td style={{ ...cellStyle, minWidth: 175 }}>{r.payment_status === 'paid' ? (r.confirmation_email_status === 'sent' ? 'Sent (accepted)' : r.confirmation_email_status === 'failed' ? 'Failed — needs attention' : 'Pending / not yet verified') : '—'}</td>
+            <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{money(r.amount_cents)}</td><td style={cellStyle}>{r.payment_method === 'stripe' ? 'Stripe · ' + r.payment_status : <>
+              <strong>Zelle · {r.payment_status === 'paid' ? 'Verified' : r.zelle_reported_at ? 'Reported · verify receipt' : 'Awaiting transfer'}</strong><br/>{r.zelle_memo}
+              {(r.payment_status !== 'paid' || r.confirmation_email_status !== 'sent') &&
+                <button type="button" disabled={busy} onClick={()=>updatePayment(r,true)} style={{display:'block',padding:8}}>
+                  {r.payment_status === 'paid' ? 'Retry confirmation email' : 'Confirm $125 received'}
+                </button>}
+            </>}</td><td style={cellStyle}>{r.payment_status !== 'paid' ? 'Not reserved' : <><span>{r.balance_paid_at ? 'Paid ' + new Date(r.balance_paid_at).toLocaleDateString() : '$400 due'}</span>
+              <button type="button" disabled={busy} onClick={()=>updatePayment(r)} style={{display:'block',padding:8,borderRadius:6,background:'#ffe098',color:'#111',whiteSpace:'nowrap'}}>{r.balance_paid_at ? 'Undo payment record' : 'Record $400 received'}</button></>}</td><td style={{ ...cellStyle, minWidth: 175 }}>{r.payment_status === 'paid' ? (r.confirmation_email_status === 'sent' ? 'Sent (accepted)' : r.confirmation_email_status === 'failed' ? 'Failed — needs attention' : 'Pending / not yet verified') : '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>

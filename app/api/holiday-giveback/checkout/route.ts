@@ -29,10 +29,16 @@ async function captain(req: NextRequest) {
   return { db, player, email, userId: user.id };
 }
 
+const zelleFields = 'id,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
+
 export async function GET(req: NextRequest) {
   const account = await captain(req);
   if (account instanceof Response) return account;
-  return NextResponse.json({ name: account.player.full_name, email: account.email },
+  const {data: registrations, error} = await account.db.from('holiday_giveback_registrations')
+    .select(zelleFields).eq('captain_user_id',account.userId).eq('payment_method','zelle')
+    .eq('stripe_livemode',process.env.VERCEL_ENV === 'production').order('created_at',{ascending:false});
+  if (error) return response('Unable to load registrations.',503);
+  return NextResponse.json({ registrations, name: account.player.full_name, email: account.email },
     { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
@@ -46,10 +52,19 @@ export async function POST(req: NextRequest) {
   const live = process.env.VERCEL_ENV === 'production';
   const stripeKey = process.env.CARMITA_STRIPE_SECRET_KEY || (!live ? process.env.STRIPE_SECRET_KEY : undefined);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return response('Invalid request.', 400); }
   if (!body || typeof body !== 'object') return response('Invalid request.', 400);
+  if (body.action === 'reportZelle') {
+    if (typeof body.id !== 'string') return response('Choose a registration.',400);
+    const {data,error} = await db.from('holiday_giveback_registrations')
+      .update({zelle_reported_at:new Date().toISOString()})
+      .eq('id',body.id).eq('captain_user_id',userId).eq('payment_method','zelle')
+      .eq('stripe_livemode',live).eq('payment_status','pending').is('zelle_reported_at',null)
+      .select(zelleFields).maybeSingle();
+    if (error || !data) return response('Refresh to see the latest payment status.',409);
+    return NextResponse.json({registration:data});
+  }
   const type = body.registrationType;
   if (type !== 'team') return response('Choose a registration type.', 400);
   const name = clean(player.full_name, 120);
@@ -60,11 +75,32 @@ export async function POST(req: NextRequest) {
     return response('Please complete all required fields.', 400);
   const amount = 12500;
   const id = randomUUID();
-  const { error: insertError } = await db.from('holiday_giveback_registrations').insert({
+  const registration = {
     id, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
     contact_phone: phone || null, team_name: teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
-  });
+  };
+  const method = body.paymentMethod ?? 'stripe';
+  if (method !== 'zelle' && method !== 'stripe') return response('Choose Stripe or Zelle.',400);
+  const findZelle = () => db.from('holiday_giveback_registrations').select(zelleFields)
+    .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('payment_method','zelle')
+    .ilike('team_name',teamName.replace(/[\\%_]/g, ch => '\\' + ch)).maybeSingle();
+  const {data: existing, error: lookupError} = await findZelle();
+  if (lookupError) return response('Unable to check existing payments.',503);
+  if (existing) return NextResponse.json({registration:existing});
+  if (method === 'zelle') {
+    const {data,error} = await db.from('holiday_giveback_registrations')
+      .insert({...registration,payment_method:'zelle',zelle_memo:'CUP-' + id.slice(0,13).toUpperCase()})
+      .select(zelleFields).single();
+    if (error?.code === '23505') {
+      const retry = await findZelle();
+      if (retry.data) return NextResponse.json({registration:retry.data});
+    }
+    if (error) return response('Unable to create Zelle registration.',503);
+    return NextResponse.json({registration:data});
+  }
+  if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
+  const {error:insertError} = await db.from('holiday_giveback_registrations').insert(registration);
   if (insertError) { console.error('Holiday Giveback registration insert failed', { code: insertError.code }); return response('Unable to start registration.', 503); }
   try {
     const params = new URLSearchParams({

@@ -1,3 +1,4 @@
+import { sendCupConfirmation } from '../../holiday-giveback/payment';
 import { createClient } from '@supabase/supabase-js';
 export const dynamic = 'force-dynamic';
 export const GET = handle;
@@ -17,6 +18,21 @@ async function handle(request: Request) {
   if (adminError || !admin) return Response.json({ error: 'Admin only.' }, { status: 403 });
   if (request.method === 'PATCH') {
     const body = await request.json().catch(() => null);
+    if (body?.action === 'confirmZelle' && typeof body.id === 'string') {
+      const scope = {id:body.id,payment_method:'zelle',stripe_livemode:process.env.VERCEL_ENV === 'production'};
+      const {data:updated,error} = await db.from('holiday_giveback_registrations')
+        .update({payment_status:'paid',paid_at:new Date().toISOString(),zelle_verified_by:user.id})
+        .match(scope).eq('payment_status','pending').select('id').maybeSingle();
+      if (error) return Response.json({error:'Unable to verify deposit.'},{status:503});
+      if (!updated) {
+        const {data:paid} = await db.from('holiday_giveback_registrations').select('id').match(scope)
+          .eq('payment_status','paid').maybeSingle();
+        if (!paid) return Response.json({error:'Zelle registration unavailable.'},{status:409});
+      }
+      const confirmation = await sendCupConfirmation(db,body.id);
+      if (!confirmation.ok) return Response.json({error:'Deposit verified. Refresh and retry the confirmation email.'},{status:503});
+      return Response.json({saved:true});
+    }
     if (!body || typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) ||
         !(body.previous === null || typeof body.previous === 'string')) {
       return Response.json({error:'Invalid balance request.'}, {status:400});
@@ -32,7 +48,7 @@ async function handle(request: Request) {
     return Response.json({saved:true});
   }
   const { data, error, count } = await db.from('holiday_giveback_registrations')
-    .select('id,registration_type,contact_name,contact_email,contact_phone,team_name,activities,amount_cents,payment_status,created_at,paid_at,confirmation_email_status,confirmation_email_sent_at,confirmation_email_id,stripe_livemode,balance_paid_at', { count: 'exact' })
+    .select('id,payment_method,zelle_memo,zelle_reported_at,registration_type,contact_name,contact_email,contact_phone,team_name,activities,amount_cents,payment_status,created_at,paid_at,confirmation_email_status,confirmation_email_sent_at,confirmation_email_id,stripe_livemode,balance_paid_at', { count: 'exact' })
     .eq('stripe_livemode', process.env.VERCEL_ENV === 'production').order('created_at', { ascending: false }).limit(1000);
   if (error) return Response.json({ error: 'Unable to load registrations.' }, { status: 503 });
   const rows = data || [];

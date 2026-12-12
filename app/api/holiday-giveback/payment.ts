@@ -30,15 +30,19 @@ export async function recordHolidayPayment(event: any, url: string, key: string,
     return Response.json({ error: 'Payment state changed; retry' }, { status: 503 });
   }
   }
-  const {data:details,error:detailError}=await db.from('holiday_giveback_registrations').select('contact_name,contact_email,team_name,confirmation_email_status').eq('id',reg.id).single();
+  return sendCupConfirmation(db,reg.id);
+}
+
+export async function sendCupConfirmation(db: ReturnType<typeof createClient<any>>, registrationId: string) {
+  const {data:details,error:detailError}=await db.from('holiday_giveback_registrations').select('contact_name,contact_email,team_name,confirmation_email_status').eq('id',registrationId).single();
   if(detailError||!details)return Response.json({error:'Details unavailable'},{status:503});
   if(details.confirmation_email_status==='sent')return Response.json({received:true});
   const emailKey=process.env.CARMITA_RESEND_API_KEY;
   if(!emailKey)return Response.json({error:'Email not configured'},{status:503});
-  const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':'holiday-giveback-'+reg.id},body:JSON.stringify({from:'All In Sports <events@allinsportsnj.com>',to:[details.contact_email],subject:'Holiday Giveback Cup — Spot confirmed',text:'Hi '+details.contact_name+', your team '+details.team_name+' is confirmed. Team entry: $525. Deposit paid: $125. Remaining balance: $400 due before the tournament. December 26, 9 AM–1 PM, SoFive Meadowlands. Please bring toys to donate to Eva’s Village.'}),signal:AbortSignal.timeout(20000)}).catch(()=>null);
+  const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+emailKey,'Content-Type':'application/json','Idempotency-Key':'holiday-giveback-'+registrationId},body:JSON.stringify({from:'All In Sports <events@allinsportsnj.com>',to:[details.contact_email],subject:'Holiday Giveback Cup — Spot confirmed',text:'Hi '+details.contact_name+', your team '+details.team_name+' is confirmed. Team entry: $525. Deposit paid: $125. Remaining balance: $400 due before the tournament. December 26, 9 AM–1 PM, SoFive Meadowlands. Please bring toys to donate to Eva’s Village.'}),signal:AbortSignal.timeout(20000)}).catch(()=>null);
   if(!mail?.ok)return Response.json({error:'Email retry'},{status:503});
   const receipt=await mail.json().catch(()=>({}));
-  const {error:markError}=await db.from('holiday_giveback_registrations').update({confirmation_email_status:'sent',confirmation_email_id:receipt.id||null,confirmation_email_sent_at:new Date().toISOString()}).eq('id',reg.id);
+  const {error:markError}=await db.from('holiday_giveback_registrations').update({confirmation_email_status:'sent',confirmation_email_id:receipt.id||null,confirmation_email_sent_at:new Date().toISOString()}).eq('id',registrationId);
   if(markError)return Response.json({error:'Email tracking retry'},{status:503});
   return Response.json({received:true});
 }
