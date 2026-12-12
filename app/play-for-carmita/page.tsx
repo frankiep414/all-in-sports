@@ -1,5 +1,3 @@
-import CarmitaRegistration from './registration';
-import CarmitaDonation from './donation';
 
 import {
   ArrowLeft,
@@ -58,9 +56,9 @@ export default function PlayForCarmitaPage() {
       <span className="carmitaQuickArrow">↗</span>
     </a>
 
-    <a href="#register">
+    <a href="/events">
       <span>04</span>
-      <strong>REGISTRATION</strong>
+      <strong>EVENTS</strong>
       <span className="carmitaQuickArrow">↗</span>
     </a>
 
@@ -79,7 +77,7 @@ export default function PlayForCarmitaPage() {
 
             <div className="carmitaSpecialEvent">
               <Heart size={14} />
-              ALL IN // SPECIAL EVENT
+              ALL IN // PAST EVENT
             </div>
 
             <p className="carmitaKicker">
@@ -96,22 +94,7 @@ export default function PlayForCarmitaPage() {
               friends and community together for a purpose bigger than the game.
             </p>
 
-            <div className="carmitaHeroActions">
-              <a href="?type=team#register" className="primaryButton">
-                REGISTER TEAM
-                <ArrowRight size={17} />
-              </a>
-
-              <a href="?type=individual#register" className="ghostButton">
-                REGISTER INDIVIDUALLY · $25
-              </a>
-              <a href="#donate" className="ghostButton" style={{border:"2px solid #e2b8ff",background:"rgba(226,184,255,0.15)",color:"#f1d6ff",fontWeight:800}}>
-                CAN\'T JOIN? DONATE ❤️
-                <ArrowRight size={17} />
-              </a>
-            </div>
-            <p style={{ marginTop: 16, fontSize: 15, lineHeight: 1.6, opacity: 0.9 }}>Individual registration is $25 total and covers soccer, the fun run/walk, or both. Team registration is $250.</p>
-
+            <p id="register">Registration has closed. Thank you for supporting the Brain Aneurysm Foundation.</p>
             <div className="carmitaHeroMeta">
               <div>
                 <CalendarDays size={17} />
@@ -163,44 +146,6 @@ export default function PlayForCarmitaPage() {
 
      
      
-
-      {/* REGISTER */}
-      <section className="carmitaRegister" id="register">
-
-        <div className="carmitaRegisterGlow" />
-
-        <div className="carmitaRegisterInner">
-
-          <p className="eyebrow">REGISTRATION</p>
-
-          <h2>
-            HOW ARE YOU
-            <br />
-            <span>GOING ALL IN?</span>
-          </h2>
-
-          <p className="carmitaRegisterLead">
-            One $25 individual registration covers soccer, the 2-mile fun run / 1-mile walk, or both. Soccer players must be 16+ and solo players will be placed on a team. Full soccer teams register for $250.
-          </p>
-
-
-          <CarmitaRegistration />
-          <CarmitaDonation />
-
-          <p style={{ marginTop: 24, lineHeight: 1.7, opacity: 0.85 }}>
-            Saturday, October 31, 2026 · 9:00 AM–1:00 PM · Harrison High School, Harrison, NJ.
-            Join the Halloween costume contest for kids and adults.
-            Proceeds will be donated to the Brain Aneurysm Foundation.
-          </p>
-
-          <div className="carmitaClosing">
-            <span>SAME GAME.</span>
-            <strong>BIGGER PURPOSE.</strong>
-          </div>
-
-        </div>
-      </section>
-
 
       {/* FOOTER */}
       <footer className="carmitaFooter">

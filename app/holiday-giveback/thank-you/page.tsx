@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-type Status = { status: 'confirmed' | 'processing' | 'not_confirmed'; registrationType?: string; teamName?: string; activities?: string[]; amountCents?: number };
-export default function CarmitaThankYou() {
+type Status = { status: 'confirmed' | 'processing' | 'not_confirmed'; registrationType?: string; teamName?: string; activities?: string[]; amountCents?: number; balancePaid?: boolean };
+export default function HolidayThankYou() {
   const [result, setResult] = useState<Status | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -30,12 +30,12 @@ export default function CarmitaThankYou() {
       <h1 style={{ fontSize: 'clamp(30px,5vw,46px)', margin: '0 0 16px' }}>{confirmed ? 'Your Holiday Giveback Cup spot is reserved!' : 'Holiday Giveback Cup registration'}</h1>
       {confirmed ? <>
         <p style={{ fontSize: 20, color: '#d7f8d8', fontWeight: 700 }}>Your registration is confirmed.</p>
-        <p>Your $400 remaining balance is due before the tournament. Please bring toys to donate to Eva’s Village.</p>
+        <p>{result.balancePaid ? 'Your team is paid in full.' : 'Your $400 remaining balance is due before the tournament.'} Please bring toys to donate to Eva’s Village.</p>
         <div style={{ margin: '24px 0', padding: 20, background: '#33243d', borderRadius: 12, textAlign: 'left' }}>
           <p><strong>Registration:</strong> {result.registrationType === 'team' ? 'Full soccer team' : 'Individual'}</p>
           {result.teamName && <p><strong>Team:</strong> {result.teamName}</p>}
           <p><strong>Activities:</strong> {(result.activities || []).map(a => a === 'run_walk' ? 'Run / Walk' : 'Soccer').join(' + ')}</p>
-          <p><strong>Amount paid:</strong> ${((result.amountCents || 0) / 100).toFixed(2)}{process.env.NEXT_PUBLIC_VERCEL_ENV === 'production' ? '' : ' (Stripe test payment)'}</p>
+          <p><strong>Deposit paid:</strong> ${((result.amountCents || 0) / 100).toFixed(2)}</p>
         </div>
       </> : error ? <p role="alert">{error} Please check with the organizers before trying another payment.</p> :
         result?.status === 'not_confirmed' ? <p role="status">Your payment is not confirmed. Please contact the organizers before attempting another payment.</p> :

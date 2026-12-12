@@ -10,12 +10,12 @@ export async function GET(req: NextRequest) {
   if (!url || !key) return NextResponse.json({ error: 'Unavailable' }, { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.from('holiday_giveback_registrations')
-    .select('registration_type,team_name,activities,amount_cents,payment_status')
-    .eq('stripe_checkout_session_id', sessionId).maybeSingle();
+    .select('registration_type,team_name,activities,amount_cents,payment_status,balance_paid_at')
+    .eq('stripe_livemode', process.env.VERCEL_ENV === 'production').eq('stripe_checkout_session_id', sessionId).maybeSingle();
   if (error) return NextResponse.json({ error: 'Unable to check registration' }, { status: 503 });
   if (!data) return NextResponse.json({ error: 'Registration not found' }, { status: 404 });
   return NextResponse.json({
     status: data.payment_status === 'paid' ? 'confirmed' : data.payment_status === 'pending' ? 'processing' : 'not_confirmed',
-    ...(data.payment_status === 'paid' ? { registrationType: data.registration_type, teamName: data.team_name, activities: data.activities, amountCents: data.amount_cents } : {})
+    ...(data.payment_status === 'paid' ? { registrationType: data.registration_type, teamName: data.team_name, activities: data.activities, amountCents: data.amount_cents, balancePaid: !!data.balance_paid_at } : {})
   }, { headers: { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex' } });
 }

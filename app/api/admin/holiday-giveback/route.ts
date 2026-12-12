@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 export const dynamic = 'force-dynamic';
-export async function GET(request: Request) {
+export const GET = handle;
+export const PATCH = handle;
+async function handle(request: Request) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) return Response.json({ error: 'Sign in required.' }, { status: 401 });
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,6 +15,22 @@ export async function GET(request: Request) {
   const db = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: admin, error: adminError } = await db.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
   if (adminError || !admin) return Response.json({ error: 'Admin only.' }, { status: 403 });
+  if (request.method === 'PATCH') {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) ||
+        !(body.previous === null || typeof body.previous === 'string')) {
+      return Response.json({error:'Invalid balance request.'}, {status:400});
+    }
+    const paid = body.previous === null;
+    const change = db.from('holiday_giveback_registrations')
+      .update({balance_paid_at:paid ? new Date().toISOString() : null, balance_paid_by:paid ? user.id : null})
+      .eq('id',body.id).eq('stripe_livemode',process.env.VERCEL_ENV === 'production')
+      .eq('payment_status','paid');
+    const {data:row,error} = await (paid ? change.is('balance_paid_at',null) : change.eq('balance_paid_at',body.previous))
+      .select('id').maybeSingle();
+    if (error || !row) return Response.json({error:'Balance could not be changed. Refresh and check the payment status.'},{status:409});
+    return Response.json({saved:true});
+  }
   const { data, error, count } = await db.from('holiday_giveback_registrations')
     .select('id,registration_type,contact_name,contact_email,contact_phone,team_name,activities,amount_cents,payment_status,created_at,paid_at,confirmation_email_status,confirmation_email_sent_at,confirmation_email_id,stripe_livemode,balance_paid_at', { count: 'exact' })
     .eq('stripe_livemode', process.env.VERCEL_ENV === 'production').order('created_at', { ascending: false }).limit(1000);

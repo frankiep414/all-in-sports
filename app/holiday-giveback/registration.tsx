@@ -41,9 +41,9 @@ export default function HolidayRegistration() {
   }
 
   return (
-    <form onSubmit={submit} style={{ maxWidth: 650, margin: '24px auto', padding: 24, border: '1px solid #8755a4', borderRadius: 20, background: '#171320', color: 'white', textAlign: 'left' }}>
+    <form onSubmit={submit} style={{ maxWidth: 650, margin: '12px auto', padding: 24, border: '1px solid #467566', borderRadius: 20, background: '#0c231e', color: 'white', textAlign: 'left' }}>
 
-      <p>Team entry: $525. Pay $125 now to reserve your spot. Remaining $400 due before the tournament.</p>
+      <p style={{marginBottom:16}}>Team entry: $525. Pay $125 now to reserve your spot. Remaining $400 due before the tournament.</p>
       {<label style={{ display: 'block', marginBottom: 14 }}>Team name *
         <input required maxLength={120} value={team} onChange={e => setTeam(e.target.value)} placeholder="Your team name" style={field} />
       </label>}
@@ -57,7 +57,7 @@ export default function HolidayRegistration() {
         <input type="tel" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" style={field} />
       </label>
 
-      <button type="submit" disabled={busy} style={{ display: 'block', width: '100%', border: 0, borderRadius: 12, padding: '16px 20px', background: '#e2b8ff', color: '#1c1125', fontWeight: 800, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.65 : 1 }}>
+      <button type="submit" disabled={busy} style={{ display: 'block', width: '100%', border: 0, borderRadius: 12, padding: '16px 20px', background: '#ffda73', color: '#1c1125', fontWeight: 800, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.65 : 1 }}>
         {busy ? 'Opening secure checkout…' : 'PAY $125 DEPOSIT'}
       </button>
       {error && <p role="alert" style={{ color: '#ffb7b7', marginTop: 12 }}>{error}</p>}

@@ -1,3 +1,4 @@
+import { recordHolidayPayment } from '../../holiday-giveback/payment';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import {sendAdminRegistrationAlert} from '../../../../lib/admin-registration-alert';
@@ -15,7 +16,7 @@ function validSignature(payload: string, header: string, secret: string) {
 }
 
 export async function POST(request: Request) {
-  if (!['preview', 'production'].includes(process.env.VERCEL_ENV || '') || process.env.CARMITA_CHECKOUT_ENABLED !== 'true') return Response.json({ error: 'Disabled' }, { status: 503 });
+  if (!['preview', 'production'].includes(process.env.VERCEL_ENV || '')) return Response.json({ error: 'Disabled' }, { status: 503 });
   const secret = process.env.CARMITA_STRIPE_WEBHOOK_SECRET;
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type))
     return Response.json({ received: true });
   const session = event.data?.object;
+  if (typeof session?.metadata?.holiday_registration_id === 'string') {
+    return recordHolidayPayment(event, url, key, live);
+  }
+  if (process.env.CARMITA_CHECKOUT_ENABLED !== 'true') return Response.json({ received: true });
   if (session?.object !== 'checkout.session' || session.payment_status !== 'paid' || session.mode !== 'payment' ||
       typeof session.id !== 'string' || (typeof session.metadata?.registration_id !== 'string' && typeof session.metadata?.donation_id !== 'string'))
     return Response.json({ received: true });

@@ -159,7 +159,7 @@ export default function Home() {
   },[]);
   const mensRegistrationOpen = Date.now() < Date.parse(leagues.mens.startsAt);
   const coedRegistrationOpen = Date.now() < Date.parse(leagues.coed.startsAt);
-  const charityUpcoming = Date.now() < new Date('2026-11-01T00:00:00-04:00').getTime();
+  const charityUpcoming = Date.now() < new Date('2026-12-26T09:00:00-05:00').getTime();
   const [showAuthWelcome, setShowAuthWelcome] = useState(false);
   const [showPlayerSignup, setShowPlayerSignup] = useState(false);
   const [playedBefore, setPlayedBefore] = useState(false);
@@ -613,7 +613,7 @@ if (pickupReturn) window.location.replace(pickupReturn);
           {featuredGames.map(game=><a href={`/play?game=${encodeURIComponent(game.id)}`} key={game.id}><Play size={16}/><span>Next Pickup: {game.title}</span><ArrowRight size={15}/></a>)}
           <a href="/compete"><Trophy size={16}/><span>Men's League · Dec 15</span><ArrowRight size={15}/></a>
           <a href="/compete"><Trophy size={16}/><span>Coed League · Dec 16</span><ArrowRight size={15}/></a>
-          {charityUpcoming && <a href="/play-for-carmita"><CalendarDays size={16}/><span>Play for Carmita · Oct 31</span><ArrowRight size={15}/></a>}
+          {charityUpcoming && <a href="/holiday-giveback"><CalendarDays size={16}/><span>Holiday Giveback Cup · Dec 26</span><ArrowRight size={15}/></a>}
         </div>
       </aside>
 
@@ -634,6 +634,16 @@ if (pickupReturn) window.location.replace(pickupReturn);
       <p className="launchpadSubtitle">
         Play soccer. Compete. Meet people. Go All In.
       </p>
+    {charityUpcoming && (
+      <a className="launchpadLeagueRegistration" href="/holiday-giveback" style={{background:'#073d30',color:'#fff',border:'1px solid #e9c56d',marginBottom:14}}>
+        <img src="/holiday-giveback.webp" alt="" width="52" height="65" style={{borderRadius:5}} />
+        <span style={{whiteSpace:'normal'}}>
+          <strong style={{color:'#ffe098'}}>Holiday Giveback Cup · Dec 26</strong>
+          <small style={{color:'white'}}>Coed 5v5 · $2,000 prize · Register for $125 down</small>
+        </span>
+        <ArrowRight size={20} aria-hidden="true" />
+      </a>
+    )}
     {(mensRegistrationOpen || coedRegistrationOpen) && (
       <a className="launchpadLeagueRegistration" href="/compete">
         <CalendarDays size={23} aria-hidden="true" />
@@ -838,13 +848,13 @@ if (pickupReturn) window.location.replace(pickupReturn);
               </div>
             </a>
           ))}
-          {charityUpcoming && <a className="featuredCard featuredCharity" href="/play-for-carmita">
+          {charityUpcoming && <a className="featuredCard featuredCharity" href="/holiday-giveback">
             <div className="featuredCardVisual"><Trophy size={38}/><span>FEATURED CHARITY EVENT</span></div>
             <div className="featuredCardBody">
               <span className="featuredCategory">COMPETE · COMMUNITY</span>
-              <h3>Play for Carmita</h3>
-              <p><CalendarDays size={17}/>Saturday, October 31 · 9 AM–1 PM</p>
-              <p><MapPin size={17}/>Harrison High School · Harrison, NJ</p>
+              <h3>Holiday Giveback Cup</h3>
+              <p><CalendarDays size={17}/>Saturday, December 26 · 9 AM–1 PM</p>
+              <p><MapPin size={17}/>SoFive Meadowlands · Carlstadt, NJ</p>
               <span className="featuredAction">EXPLORE EVENT &amp; REGISTER <ArrowRight size={18}/></span>
             </div>
           </a>}
