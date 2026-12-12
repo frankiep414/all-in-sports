@@ -186,7 +186,7 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const destination = params.get('returnTo') || '';
     // Only allow known, internal sign-in destinations (never external redirects).
-    if (destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?') || /^\/compete\/register\?league=(mens|coed)(&type=(team|solo))?$/.test(destination) || destination === '/admin/leagues') return destination;
+    if (destination === '/holiday-giveback#register' || destination === '/my-all-in' || destination === '/play' || destination.startsWith('/play?') || /^\/compete\/register\?league=(mens|coed)(&type=(team|solo))?$/.test(destination) || destination === '/admin/leagues') return destination;
     return null;
   }
 

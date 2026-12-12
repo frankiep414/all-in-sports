@@ -8,32 +8,60 @@ export const dynamic = 'force-dynamic';
 function response(error: string, status: number) { return NextResponse.json({ error }, { status }); }
 function clean(v: unknown, max: number) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
 
+async function captain(req: NextRequest) {
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return response('Sign in to register your team.', 401);
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !publicKey) return response('Account lookup unavailable.', 503);
+  const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+  const auth = createClient(url, publicKey, opts);
+  const { data: { user }, error } = await auth.auth.getUser(token);
+  if (error || !user?.email_confirmed_at || !user.email) return response('Verify your email and sign in.', 401);
+  const email = user.email.trim().toLowerCase();
+  const db = createClient(url, key, opts);
+  const { data: player, error: lookupError } = await db.from('players')
+    .select('id,full_name,email,phone')
+    .ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle();
+  if (lookupError) return response('Unable to load your Player ID. Please retry.', 503);
+  if (!player || player.email?.toLowerCase() !== email) return response('Finish creating your All In Player ID.', 403);
+  return { db, player, email, userId: user.id };
+}
+
+export async function GET(req: NextRequest) {
+  const account = await captain(req);
+  if (account instanceof Response) return account;
+  return NextResponse.json({ name: account.player.full_name, email: account.email },
+    { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
 export async function POST(req: NextRequest) {
+  const account = await captain(req);
+  if (account instanceof Response) return account;
+  const { db, player, email, userId } = account;
   if (!['preview', 'production'].includes(process.env.VERCEL_ENV || '') || process.env.HOLIDAY_CHECKOUT_ENABLED === 'false') return response('Registration payments are not enabled yet.', 503);
   const closes = Date.parse('2026-12-26T09:00:00-05:00');
   if (Date.now() >= closes) return response('Registration is closed.', 410);
   const live = process.env.VERCEL_ENV === 'production';
   const stripeKey = process.env.CARMITA_STRIPE_SECRET_KEY || (!live ? process.env.STRIPE_SECRET_KEY : undefined);
-  const dbUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const dbKey = process.env.SUPABASE_SECRET_KEY;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !dbUrl || !dbKey || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
+  if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return response('Invalid request.', 400); }
   if (!body || typeof body !== 'object') return response('Invalid request.', 400);
   const type = body.registrationType;
   if (type !== 'team') return response('Choose a registration type.', 400);
-  const name = clean(body.contactName, 120), email = clean(body.contactEmail, 254).toLowerCase();
-  const phone = clean(body.contactPhone, 40), teamName = clean(body.teamName, 120);
+  const name = clean(player.full_name, 120);
+  const phone = clean(player.phone, 40), teamName = clean(body.teamName, 120);
   const activities = ['soccer'];
-  if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       !teamName)
     return response('Please complete all required fields.', 400);
   const amount = 12500;
-  const db = createClient(dbUrl, dbKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const id = randomUUID();
   const { error: insertError } = await db.from('holiday_giveback_registrations').insert({
-    id, registration_type: type, contact_name: name, contact_email: email,
+    id, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
     contact_phone: phone || null, team_name: teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
   });
