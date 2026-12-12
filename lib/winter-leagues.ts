@@ -1,6 +1,6 @@
 export const leagues = {
-  mens: { title: 'Men’s Indoor Soccer League', day: 'Tuesday', date: 'December 15, 2026', startsAt: '2026-12-15T21:30:00-05:00' },
-  coed: { title: 'Coed Indoor Soccer League', day: 'Wednesday', date: 'December 16, 2026', startsAt: '2026-12-16T21:30:00-05:00' },
+  mens: { title: 'Men’s Indoor Soccer League', day: 'Tuesday', date: 'January 5, 2027', startsAt: '2027-01-05T21:30:00-05:00' },
+  coed: { title: 'Coed Indoor Soccer League', day: 'Wednesday', date: 'January 6, 2027', startsAt: '2027-01-06T21:30:00-05:00' },
 } as const;
 
 export type LeagueId = keyof typeof leagues;

@@ -611,8 +611,8 @@ if (pickupReturn) window.location.replace(pickupReturn);
           <a href="/game-recaps"><Trophy size={16}/><span>Latest Game Recap · Ratings Friday</span><ArrowRight size={15}/></a>
           <a href="/leaderboards"><Trophy size={16}/><span>Career Leaders · All-Time Stats</span><ArrowRight size={15}/></a>
           {featuredGames.map(game=><a href={`/play?game=${encodeURIComponent(game.id)}`} key={game.id}><Play size={16}/><span>Next Pickup: {game.title}</span><ArrowRight size={15}/></a>)}
-          <a href="/compete"><Trophy size={16}/><span>Men's League · Dec 15</span><ArrowRight size={15}/></a>
-          <a href="/compete"><Trophy size={16}/><span>Coed League · Dec 16</span><ArrowRight size={15}/></a>
+          <a href="/compete"><Trophy size={16}/><span>Men's League · Jan 5</span><ArrowRight size={15}/></a>
+          <a href="/compete"><Trophy size={16}/><span>Coed League · Jan 6</span><ArrowRight size={15}/></a>
           {charityUpcoming && <a href="/holiday-giveback"><CalendarDays size={16}/><span>Holiday Giveback Cup · Dec 26</span><ArrowRight size={15}/></a>}
         </div>
       </aside>
@@ -650,8 +650,8 @@ if (pickupReturn) window.location.replace(pickupReturn);
         <span>
           <strong>Indoor League Registration Open</strong>
           <small>{mensRegistrationOpen && coedRegistrationOpen
-            ? 'Men’s · Dec 15 / Coed · Dec 16'
-            : mensRegistrationOpen ? 'Men’s · Dec 15' : 'Coed · Dec 16'}</small>
+            ? 'Men’s · Jan 5 / Coed · Jan 6'
+            : mensRegistrationOpen ? 'Men’s · Jan 5' : 'Coed · Jan 6'}</small>
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </a>
@@ -833,8 +833,8 @@ if (pickupReturn) window.location.replace(pickupReturn);
             </a>
           ))}
           {[
-            {title:"Men's Tuesday League",start:"Tuesday, December 15",id:"mens"},
-            {title:"Coed Wednesday League",start:"Wednesday, December 16",id:"coed"}
+            {title:"Men's Tuesday League",start:`${leagues.mens.day}, ${leagues.mens.date}`,id:"mens"},
+            {title:"Coed Wednesday League",start:`${leagues.coed.day}, ${leagues.coed.date}`,id:"coed"}
           ].map(league=>(
             <a className="featuredCard featuredLeague" href={`/compete/register?league=${league.id}`} key={league.title}>
               <div className="featuredCardVisual"><Trophy size={38}/><span>TEAM REGISTRATION</span></div>
