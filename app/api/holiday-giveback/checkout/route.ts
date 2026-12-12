@@ -23,17 +23,16 @@ export async function POST(req: NextRequest) {
   if (type !== 'team') return response('Choose a registration type.', 400);
   const name = clean(body.contactName, 120), email = clean(body.contactEmail, 254).toLowerCase();
   const phone = clean(body.contactPhone, 40), teamName = clean(body.teamName, 120);
-  const activities = type === 'team' ? ['soccer'] : Array.isArray(body.activities) ?
-    [...new Set(body.activities.filter((a): a is string => a === 'soccer' || a === 'run_walk'))] : [];
+  const activities = ['soccer'];
   if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      (type === 'team' && !teamName) || (type === 'individual' && activities.length === 0))
+      !teamName)
     return response('Please complete all required fields.', 400);
   const amount = 12500;
   const db = createClient(dbUrl, dbKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const id = randomUUID();
   const { error: insertError } = await db.from('holiday_giveback_registrations').insert({
     id, registration_type: type, contact_name: name, contact_email: email,
-    contact_phone: phone || null, team_name: type === 'team' ? teamName : null,
+    contact_phone: phone || null, team_name: teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
   });
   if (insertError) { console.error('Holiday Giveback registration insert failed', { code: insertError.code }); return response('Unable to start registration.', 503); }
