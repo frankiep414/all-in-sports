@@ -23,7 +23,7 @@ export default async function HolidayGivebackPage({ searchParams }: { searchPara
           <p>Up to 10 players per team. Three games guaranteed. Every game is recorded, with stats and player ratings provided.</p>
           <p>We ask each team to bring toys to donate to Eva’s Village.</p>
           {open ? <>
-            <h2 id="register" style={{marginTop:24}}>Register your team</h2>
+            <h2 id="register" style={{marginTop:24}}>Register a team or play solo</h2>
             {cancelled && <p role="status">Checkout canceled. Your spot is still unreserved.</p>}
             <Registration/>
           </> : <p>Registration has closed.</p>}

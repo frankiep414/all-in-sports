@@ -23,14 +23,14 @@ async function handle(request: Request) {
       const {data:updated,error} = await db.from('holiday_giveback_registrations')
         .update({payment_status:'paid',paid_at:new Date().toISOString(),zelle_verified_by:user.id})
         .match(scope).eq('payment_status','pending').select('id').maybeSingle();
-      if (error) return Response.json({error:'Unable to verify deposit.'},{status:503});
+      if (error) return Response.json({error:'Unable to verify payment.'},{status:503});
       if (!updated) {
         const {data:paid} = await db.from('holiday_giveback_registrations').select('id').match(scope)
           .eq('payment_status','paid').maybeSingle();
         if (!paid) return Response.json({error:'Zelle registration unavailable.'},{status:409});
       }
       const confirmation = await sendCupConfirmation(db,body.id);
-      if (!confirmation.ok) return Response.json({error:'Deposit verified. Refresh and retry the confirmation email.'},{status:503});
+      if (!confirmation.ok) return Response.json({error:'Payment verified. Refresh and retry the confirmation email.'},{status:503});
       return Response.json({saved:true});
     }
     if (!body || typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) ||
@@ -40,6 +40,7 @@ async function handle(request: Request) {
     const paid = body.previous === null;
     const change = db.from('holiday_giveback_registrations')
       .update({balance_paid_at:paid ? new Date().toISOString() : null, balance_paid_by:paid ? user.id : null})
+      .eq('registration_type','team')
       .eq('id',body.id).eq('stripe_livemode',process.env.VERCEL_ENV === 'production')
       .eq('payment_status','paid');
     const {data:row,error} = await (paid ? change.is('balance_paid_at',null) : change.eq('balance_paid_at',body.previous))

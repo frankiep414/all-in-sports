@@ -30,12 +30,12 @@ export default function HolidayThankYou() {
       <h1 style={{ fontSize: 'clamp(30px,5vw,46px)', margin: '0 0 16px' }}>{confirmed ? 'Your Holiday Giveback Cup spot is reserved!' : 'Holiday Giveback Cup registration'}</h1>
       {confirmed ? <>
         <p style={{ fontSize: 20, color: '#d7f8d8', fontWeight: 700 }}>Your registration is confirmed.</p>
-        <p>{result.balancePaid ? 'Your team is paid in full.' : 'Your $400 remaining balance is due before the tournament.'} Please bring toys to donate to Eva’s Village.</p>
+        <p>{result.registrationType === 'solo' ? 'Your $65 solo entry is paid in full. All In Sports will assign you to a coed team.' : result.balancePaid ? 'Your team is paid in full.' : 'Your $400 remaining balance is due before the tournament.'} Please bring toys to donate to Eva’s Village.</p>
         <div style={{ margin: '24px 0', padding: 20, background: '#33243d', borderRadius: 12, textAlign: 'left' }}>
           <p><strong>Registration:</strong> {result.registrationType === 'team' ? 'Full soccer team' : 'Individual'}</p>
           {result.teamName && <p><strong>Team:</strong> {result.teamName}</p>}
           <p><strong>Activities:</strong> {(result.activities || []).map(a => a === 'run_walk' ? 'Run / Walk' : 'Soccer').join(' + ')}</p>
-          <p><strong>Deposit paid:</strong> ${((result.amountCents || 0) / 100).toFixed(2)}</p>
+          <p><strong>Amount paid:</strong> ${((result.amountCents || 0) / 100).toFixed(2)}</p>
         </div>
       </> : error ? <p role="alert">{error} Please check with the organizers before trying another payment.</p> :
         result?.status === 'not_confirmed' ? <p role="status">Your payment is not confirmed. Please contact the organizers before attempting another payment.</p> :

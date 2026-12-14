@@ -10,7 +10,7 @@ function clean(v: unknown, max: number) { return typeof v === 'string' ? v.trim(
 
 async function captain(req: NextRequest) {
   const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!token) return response('Sign in to register your team.', 401);
+  if (!token) return response('Sign in to register.', 401);
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -29,13 +29,14 @@ async function captain(req: NextRequest) {
   return { db, player, email, userId: user.id };
 }
 
-const zelleFields = 'id,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
+const zelleFields = 'id,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
 
 export async function GET(req: NextRequest) {
   const account = await captain(req);
   if (account instanceof Response) return account;
   const {data: registrations, error} = await account.db.from('holiday_giveback_registrations')
-    .select(zelleFields).eq('captain_user_id',account.userId).eq('payment_method','zelle')
+    .select(zelleFields).eq('captain_user_id',account.userId)
+    .or('payment_method.eq.zelle,and(registration_type.eq.solo,payment_status.eq.paid)')
     .eq('stripe_livemode',process.env.VERCEL_ENV === 'production').order('created_at',{ascending:false});
   if (error) return response('Unable to load registrations.',503);
   return NextResponse.json({ registrations, name: account.player.full_name, email: account.email },
@@ -66,35 +67,68 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({registration:data});
   }
   const type = body.registrationType;
-  if (type !== 'team') return response('Choose a registration type.', 400);
+  if (type !== 'team' && type !== 'solo') return response('Choose a registration type.', 400);
   const name = clean(player.full_name, 120);
   const phone = clean(player.phone, 40), teamName = clean(body.teamName, 120);
   const activities = ['soccer'];
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !teamName)
+      (type === 'team' && !teamName))
     return response('Please complete all required fields.', 400);
-  const amount = 12500;
+  const solo = type === 'solo';
+  const amount = solo ? 6500 : 12500;
   const id = randomUUID();
   const registration = {
     id, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
-    contact_phone: phone || null, team_name: teamName,
+    contact_phone: phone || null, team_name: solo ? null : teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
   };
   const method = body.paymentMethod ?? 'stripe';
   if (method !== 'zelle' && method !== 'stripe') return response('Choose Stripe or Zelle.',400);
-  const findZelle = () => db.from('holiday_giveback_registrations').select(zelleFields)
-    .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('payment_method','zelle')
-    .ilike('team_name',teamName.replace(/[\\%_]/g, ch => '\\' + ch)).maybeSingle();
-  const {data: existing, error: lookupError} = await findZelle();
+  const entries = () => db.from('holiday_giveback_registrations')
+    .select('id,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,stripe_checkout_session_id,created_at')
+    .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('registration_type',type);
+  const {data: existing, error: lookupError} = solo
+    ? await entries().maybeSingle()
+    : await entries().eq('payment_method','zelle')
+      .ilike('team_name',teamName.replace(/[\\%_]/g, ch => '\\' + ch)).maybeSingle();
   if (lookupError) return response('Unable to check existing payments.',503);
-  if (existing) return NextResponse.json({registration:existing});
+  if (existing) {
+    if (existing.payment_method === 'zelle' || existing.payment_status === 'paid') {
+      return NextResponse.json({registration:existing});
+    }
+    // Never issue a second payable session for a solo player.
+    const sessionId = existing.stripe_checkout_session_id;
+    if (sessionId) {
+      if (!stripeKey) return response('Checkout is unavailable.',503);
+      const endpoint = 'https://api.stripe.com/v1/checkout/sessions/' + encodeURIComponent(sessionId);
+      const headers = {Authorization:'Bearer ' + stripeKey};
+      const result = await fetch(endpoint,{headers,cache:'no-store'});
+      if (!result.ok) return response('Unable to check your previous payment.',503);
+      const session = await result.json();
+      if (session.status === 'open' && method === 'stripe') return NextResponse.json({checkoutUrl:session.url});
+      if (session.status === 'open' && method === 'zelle') {
+        const expired = await fetch(endpoint + '/expire',{method:'POST',headers});
+        if (!expired.ok) return response('Refresh to check your card payment.',409);
+      } else if (session.status !== 'expired') {
+        return response('Your payment is being confirmed. Refresh in a moment.',409);
+      }
+    } else if (Date.now() - Date.parse(existing.created_at) < 60000) {
+      return response('Checkout is starting. Try again in a minute.',409);
+    }
+    const cleanup = db.from('holiday_giveback_registrations')
+      .delete().eq('id',existing.id).eq('payment_status','pending').eq('payment_method','stripe')
+      .eq('registration_type','solo');
+    const {error: cleanupError} = await (sessionId
+      ? cleanup.eq('stripe_checkout_session_id',sessionId)
+      : cleanup.is('stripe_checkout_session_id',null));
+    if (cleanupError) return response('Unable to refresh checkout.',503);
+  }
   if (method === 'zelle') {
     const {data,error} = await db.from('holiday_giveback_registrations')
       .insert({...registration,payment_method:'zelle',zelle_memo:'CUP-' + id.slice(0,13).toUpperCase()})
       .select(zelleFields).single();
     if (error?.code === '23505') {
-      const retry = await findZelle();
-      if (retry.data) return NextResponse.json({registration:retry.data});
+      return response('Registration already started. Refresh to see your payment details.',409);
     }
     if (error) return response('Unable to create Zelle registration.',503);
     return NextResponse.json({registration:data});
@@ -107,13 +141,13 @@ export async function POST(req: NextRequest) {
       mode: 'payment',
       'payment_method_types[0]': 'card',
       expires_at: String(Math.floor(Math.min(Date.now()+3600000, Math.max(closes,Date.now()+1860000))/1000)),
-      'line_items[0][price_data][product_data][description]': 'Coed 5v5 · December 26 · $525 entry. Remaining $400 due before the tournament.',
+      'line_items[0][price_data][product_data][description]': solo ? 'Coed 5v5 · December 26 · One player, paid in full.' : 'Coed 5v5 · December 26 · $525 entry. Remaining $400 due before the tournament.',
       success_url: `${siteUrl.replace(/\/$/, '')}/holiday-giveback/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl.replace(/\/$/, '')}/holiday-giveback?payment=cancelled`,
       customer_email: email,
       'line_items[0][price_data][currency]': 'usd',
       'line_items[0][price_data][unit_amount]': String(amount),
-      'line_items[0][price_data][product_data][name]': 'Holiday Giveback Cup — Team Deposit',
+      'line_items[0][price_data][product_data][name]': solo ? 'Holiday Giveback Cup — Solo Player' : 'Holiday Giveback Cup — Team Deposit',
       'line_items[0][quantity]': '1',
       'metadata[holiday_registration_id]': id,
       'payment_intent_data[metadata][holiday_registration_id]': id
