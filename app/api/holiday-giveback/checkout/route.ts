@@ -29,7 +29,7 @@ async function captain(req: NextRequest) {
   return { db, player, email, userId: user.id };
 }
 
-const zelleFields = 'id,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
+const zelleFields = 'id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
 
 export async function GET(req: NextRequest) {
   const account = await captain(req);
@@ -66,6 +66,9 @@ export async function POST(req: NextRequest) {
     if (error || !data) return response('Refresh to see the latest payment status.',409);
     return NextResponse.json({registration:data});
   }
+  const division = body.division;
+  if (division !== 'coed' && division !== 'mens') return response('Choose Coed or Men’s to register.',400);
+  const divisionName = division === 'mens' ? 'Men’s' : 'Coed';
   const type = body.registrationType;
   if (type !== 'team' && type !== 'solo') return response('Choose a registration type.', 400);
   const name = clean(player.full_name, 120);
@@ -75,18 +78,18 @@ export async function POST(req: NextRequest) {
       (type === 'team' && !teamName))
     return response('Please complete all required fields.', 400);
   const solo = type === 'solo';
-  const amount = solo ? 6500 : 12500;
+  const amount = solo ? 6000 : 12500;
   const id = randomUUID();
   const registration = {
-    id, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
+    id, division, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
     contact_phone: phone || null, team_name: solo ? null : teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
   };
   const method = body.paymentMethod ?? 'stripe';
   if (method !== 'zelle' && method !== 'stripe') return response('Choose Stripe or Zelle.',400);
   const entries = () => db.from('holiday_giveback_registrations')
-    .select('id,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,stripe_checkout_session_id,created_at')
-    .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('registration_type',type);
+    .select('id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,stripe_checkout_session_id,created_at')
+    .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('registration_type',type).eq('division',division);
   const {data: existing, error: lookupError} = solo
     ? await entries().maybeSingle()
     : await entries().eq('payment_method','zelle')
@@ -141,7 +144,7 @@ export async function POST(req: NextRequest) {
       mode: 'payment',
       'payment_method_types[0]': 'card',
       expires_at: String(Math.floor(Math.min(Date.now()+3600000, Math.max(closes,Date.now()+1860000))/1000)),
-      'line_items[0][price_data][product_data][description]': solo ? 'Coed 5v5 · December 26 · One player, paid in full.' : 'Coed 5v5 · December 26 · $525 entry. Remaining $400 due before the tournament.',
+      'line_items[0][price_data][product_data][description]': divisionName + ' 5v5 · December 26 · ' + (solo ? 'Solo entry paid in full.' : '$500 entry. Remaining $375 due before the tournament.'),
       success_url: `${siteUrl.replace(/\/$/, '')}/holiday-giveback/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl.replace(/\/$/, '')}/holiday-giveback?payment=cancelled`,
       customer_email: email,
@@ -150,6 +153,8 @@ export async function POST(req: NextRequest) {
       'line_items[0][price_data][product_data][name]': solo ? 'Holiday Giveback Cup — Solo Player' : 'Holiday Giveback Cup — Team Deposit',
       'line_items[0][quantity]': '1',
       'metadata[holiday_registration_id]': id,
+      'metadata[division]': division,
+      'payment_intent_data[metadata][division]': division,
       'payment_intent_data[metadata][holiday_registration_id]': id
     });
     const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {

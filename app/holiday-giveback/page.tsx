@@ -4,8 +4,8 @@ import Registration from './registration';
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Holiday Giveback Cup | All In Sports',
-  description: 'Coed indoor 5v5 at SoFive Meadowlands on December 26. Bring toys for Eva’s Village.',
-  openGraph: { images: ['https://allinsportsnj.com/holiday-giveback.webp'] }
+  description: 'Coed and Men’s indoor 5v5 at SoFive Meadowlands on December 26. Bring toys for Eva’s Village.',
+  openGraph: { images: ['https://allinsportsnj.com/holiday-giveback-divisions.webp'] }
 };
 
 export default async function HolidayGivebackPage({ searchParams }: { searchParams: Promise<{payment?: string}> }) {
@@ -18,7 +18,7 @@ export default async function HolidayGivebackPage({ searchParams }: { searchPara
       <h1 style={{fontSize:'clamp(36px,7vw,80px)',lineHeight:1.05,margin:'10px 0 24px'}}>Holiday Giveback Cup</h1>
       <div style={{display:'flex',flexWrap:'wrap',gap:'clamp(20px,4vw,48px)'}}>
         <section style={{flex:'1 1 370px',minWidth:0}}>
-          <h2 style={{color:'#ffe098',lineHeight:1.2}}>Coed indoor 5v5 · $2,000 cash prize</h2>
+          <h2 style={{color:'#ffe098',lineHeight:1.2}}>Coed and Men’s indoor 5v5 · $2,000 cash prize</h2>
           <p><strong>Saturday, December 26, 2026 · 9 AM–1 PM ET</strong><br/>SoFive Meadowlands · 2 Palmer Terrace, Carlstadt, NJ 07072</p>
           <p>Up to 10 players per team. Three games guaranteed. Every game is recorded, with stats and player ratings provided.</p>
           <p>We ask each team to bring toys to donate to Eva’s Village.</p>
@@ -28,8 +28,8 @@ export default async function HolidayGivebackPage({ searchParams }: { searchPara
             <Registration/>
           </> : <p>Registration has closed.</p>}
         </section>
-        <a href="/holiday-giveback.webp" style={{flex:'1 1 340px',minWidth:0,alignSelf:'flex-start'}}>
-          <img src="/holiday-giveback.webp" alt="Holiday Giveback Cup tournament and toy drive flyer. Open full size." style={{width:'100%',borderRadius:16}}/>
+        <a href="/holiday-giveback-divisions.webp" style={{flex:'1 1 340px',minWidth:0,alignSelf:'flex-start'}}>
+          <img src="/holiday-giveback-divisions.webp" alt="Holiday Giveback Cup tournament and toy drive flyer. Open full size." style={{width:'100%',borderRadius:16}}/>
         </a>
       </div>
     </div>

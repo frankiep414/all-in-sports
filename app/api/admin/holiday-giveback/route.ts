@@ -49,7 +49,7 @@ async function handle(request: Request) {
     return Response.json({saved:true});
   }
   const { data, error, count } = await db.from('holiday_giveback_registrations')
-    .select('id,payment_method,zelle_memo,zelle_reported_at,registration_type,contact_name,contact_email,contact_phone,team_name,activities,amount_cents,payment_status,created_at,paid_at,confirmation_email_status,confirmation_email_sent_at,confirmation_email_id,stripe_livemode,balance_paid_at', { count: 'exact' })
+    .select('id,division,payment_method,zelle_memo,zelle_reported_at,registration_type,contact_name,contact_email,contact_phone,team_name,activities,amount_cents,payment_status,created_at,paid_at,confirmation_email_status,confirmation_email_sent_at,confirmation_email_id,stripe_livemode,balance_paid_at', { count: 'exact' })
     .eq('stripe_livemode', process.env.VERCEL_ENV === 'production').order('created_at', { ascending: false }).limit(1000);
   if (error) return Response.json({ error: 'Unable to load registrations.' }, { status: 503 });
   const rows = data || [];

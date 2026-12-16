@@ -636,10 +636,10 @@ if (pickupReturn) window.location.replace(pickupReturn);
       </p>
     {charityUpcoming && (
       <a className="launchpadLeagueRegistration" href="/holiday-giveback" style={{background:'#073d30',color:'#fff',border:'1px solid #e9c56d',marginBottom:14}}>
-        <img src="/holiday-giveback.webp" alt="" width="52" height="65" style={{borderRadius:5}} />
+        <img src="/holiday-giveback-divisions.webp" alt="" width="52" height="65" style={{borderRadius:5}} />
         <span style={{whiteSpace:'normal'}}>
           <strong style={{color:'#ffe098'}}>Holiday Giveback Cup · Dec 26</strong>
-          <small style={{color:'white'}}>Coed 5v5 · $2,000 prize · $65 solo or $125 team deposit</small>
+          <small style={{color:'white'}}>Coed &amp; Men’s 5v5 · $500 team · $60 solo</small>
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </a>

@@ -15,13 +15,13 @@ export default function Page() {
         <h2 style={{fontSize:'clamp(20px,3vw,30px)',color:'#95d9ff',margin:'10px 0'}}>Parties & Community</h2>
         <p style={{fontSize:16,lineHeight:1.5,color:'#b8c1d0',maxWidth:730}}>All In Sports brings people together through private group events, celebrations, and community activities. Details and availability are shared directly with our team.</p>
         <Link href="/holiday-giveback" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:24,background:'#07382b',color:'#fff',padding:24,borderRadius:20,textDecoration:'none'}}>
-          <img src="/holiday-giveback.webp" width="200" height="250" alt="Holiday Giveback Cup flyer" style={{borderRadius:10}}/>
+          <img src="/holiday-giveback-divisions.webp" width="200" height="250" alt="Holiday Giveback Cup flyer" style={{borderRadius:10}}/>
           <div style={{flex:'1 1 270px'}}>
-            <strong style={{color:'#ffe098'}}>{open ? 'REGISTRATION OPEN' : 'PAST EVENT'} · COED 5V5</strong>
+            <strong style={{color:'#ffe098'}}>{open ? 'REGISTRATION OPEN' : 'PAST EVENT'} · COED &amp; MEN’S 5V5</strong>
             <h2 style={{fontSize:'clamp(26px,4vw,44px)',margin:'12px 0'}}>Holiday Giveback Cup</h2>
             <p>Sat, Dec 26 · 9 AM–1 PM · SoFive Meadowlands</p>
             <p>$2,000 cash prize · Toy drive for Eva’s Village</p>
-            <strong style={{color:'#ffe098'}}>{open ? 'Register · $65 solo or $525 per team ($125 deposit) →' : 'View event →'}</strong>
+            <strong style={{color:'#ffe098'}}>{open ? 'Register · $60 solo or $500 per team ($125 deposit) →' : 'View event →'}</strong>
           </div>
         </Link>
         <h2 style={{marginTop:40}}>Past events</h2>
