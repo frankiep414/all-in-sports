@@ -87,6 +87,9 @@ export async function POST(req: NextRequest) {
   };
   const method = body.paymentMethod ?? 'stripe';
   if (method !== 'zelle' && method !== 'stripe') return response('Choose Stripe or Zelle.',400);
+  const duplicateMessage = solo
+    ? 'A solo entry already exists for this account. Check both divisions or contact All In Sports to change divisions.'
+    : 'A Zelle entry already exists for this team name. Check both divisions or use a distinct team name.';
   const entries = () => db.from('holiday_giveback_registrations')
     .select('id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,stripe_checkout_session_id,created_at')
     .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('registration_type',type).eq('division',division);
@@ -131,13 +134,14 @@ export async function POST(req: NextRequest) {
       .insert({...registration,payment_method:'zelle',zelle_memo:'CUP-' + id.slice(0,13).toUpperCase()})
       .select(zelleFields).single();
     if (error?.code === '23505') {
-      return response('Registration already started. Refresh to see your payment details.',409);
+      return response(duplicateMessage,409);
     }
     if (error) return response('Unable to create Zelle registration.',503);
     return NextResponse.json({registration:data});
   }
   if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
   const {error:insertError} = await db.from('holiday_giveback_registrations').insert(registration);
+  if (insertError?.code === '23505') return response(duplicateMessage,409);
   if (insertError) { console.error('Holiday Giveback registration insert failed', { code: insertError.code }); return response('Unable to start registration.', 503); }
   try {
     const params = new URLSearchParams({
