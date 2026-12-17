@@ -4,11 +4,28 @@ import {useEffect,useMemo,useState} from 'react';
 import {createClient} from '@supabase/supabase-js';
 type Member={id:string;player_id:number|null;player_name:string|null;email:string;created_at:string;email_confirmed:boolean;email_opt_in:boolean|null;sms_opt_in:boolean|null};
 type Player={id:number;full_name:string;email:string;created_at:string;source:string;account_status:string;ongoing_sms_consent:boolean|null};
+type ReminderPreview={summary:{pending:number;emailEligible:number;smsEligible:number};players:{id:number;name:string;emailEligible:boolean;smsEligible:boolean;emailStatus:string|null;smsStatus:string|null}[]};
 type Summary={total:number;email_opted_in:number;sms_opted_in:number;email_confirmed:number};
 export default function MembersPage(){
  const [players,setPlayers]=useState<Player[]>([]),[members,setMembers]=useState<Member[]>([]);
  const [summary,setSummary]=useState<Summary|null>(null);
  const [error,setError]=useState(''),[loading,setLoading]=useState(true),[filter,setFilter]=useState('');
+ const [preview,setPreview]=useState<ReminderPreview|null>(null),[reminderBusy,setReminderBusy]=useState(false),[reminderResult,setReminderResult]=useState('');
+ async function reminders(send=false){
+  if(send&&(!preview||!window.confirm('Send one-time activation reminders to the eligible players shown?')))return;
+  setReminderBusy(true);setReminderResult('');
+  try{
+   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+   if(!url||!key)throw Error('Authentication configuration unavailable.');
+   const {data:{session}}=await createClient(url,key).auth.getSession();
+   if(!session?.access_token)throw Error('Sign in with your admin account.');
+   const headers={Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'};
+   const response=await fetch('/api/admin/activation-reminders',{method:send?'POST':'GET',headers,cache:'no-store',...(send?{body:JSON.stringify({confirm:true,playerIds:preview!.players.filter(p=>p.emailEligible||p.smsEligible).map(p=>p.id)})}:{})});
+   const data=await response.json();if(!response.ok)throw Error(data.error||'Reminder operation failed.');
+   if(send){setReminderResult('Provider accepted '+data.accepted+' of '+data.results.length+' attempts. '+data.remaining+' remaining. Delivery is not confirmed. Refresh preview for updated history.');setPreview(null);}
+   else setPreview(data);
+  }catch(e){setReminderResult(e instanceof Error?e.message:'Reminder operation failed.');}finally{setReminderBusy(false);}
+ }
  const [view,setView]=useState<'players'|'accounts'>('players');
  const [segment,setSegment]=useState<'all'|'verified'|'email'|'sms'>('all');
  useEffect(()=>{let active=true;(async()=>{try{
@@ -37,6 +54,15 @@ export default function MembersPage(){
   <button type="button" style={tab(view==='players')} onClick={()=>setView('players')}>All Players ({players.length})</button>
   <button type="button" style={tab(view==='accounts')} onClick={()=>setView('accounts')}>Website Accounts ({members.length})</button>
  </div>
+ <section style={{border:'1px solid #34475d',borderRadius:12,padding:16,margin:'16px 0'}}>
+  <h2 style={{marginTop:0}}>Profile activation reminders</h2>
+  <p style={{color:'#b6c3d3'}}>One-time reminders for pending Quick Add players. Verified accounts and previously attempted channels are excluded. SMS requires documented repeat-message permission.</p>
+  <button type="button" style={tab(false)} disabled={reminderBusy} onClick={()=>reminders()}> {reminderBusy?'Working…':'Preview recipients'}</button>
+  {preview&&<><p>Pending: {preview.summary.pending} · Eligible emails: {preview.summary.emailEligible} · Eligible texts: {preview.summary.smsEligible}</p>
+  <div style={{maxHeight:300,overflow:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left'}}><thead><tr><th style={cell}>Player</th><th style={cell}>Email</th><th style={cell}>Text</th></tr></thead><tbody>{preview.players.map(p=><tr key={p.id}><td style={cell}>#{p.id} {p.name}</td><td style={cell}>{p.emailStatus||(p.emailEligible?'Eligible':'Not eligible')}</td><td style={cell}>{p.smsStatus||(p.smsEligible?'Eligible':'Not eligible')}</td></tr>)}</tbody></table></div>
+  <button type="button" style={{...tab(true),marginTop:12}} disabled={reminderBusy||!(preview.summary.emailEligible+preview.summary.smsEligible)} onClick={()=>reminders(true)}>Send eligible reminders</button></>}
+  {reminderResult&&<p role="status">{reminderResult}</p>}
+ </section>
  <label htmlFor="member-filter">Search email, name, or Player ID</label>
  <input id="member-filter" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search by email, name or number" style={{display:'block',width:'100%',maxWidth:430,padding:12,margin:'10px 0 20px',borderRadius:8,border:'1px solid #53657a',background:'#14202c',color:'white'}}/>
  {view==='players'?<>
