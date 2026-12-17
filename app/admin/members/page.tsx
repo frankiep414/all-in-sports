@@ -43,7 +43,7 @@ export default function MembersPage(){
   <p style={{color:'#b6c3d3'}}>Includes Game Day Quick Add registrations, even when the player has not yet verified their email or created a website login.</p>
   <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',textAlign:'left',minWidth:680}}>
    <thead><tr>{['Player #','Name','Email','Added','Registration','Website account'].map(h=><th key={h} style={cell}>{h}</th>)}</tr></thead>
-   <tbody>{shownPlayers.map(p=><tr key={p.id}><td style={{...cell,fontWeight:800}}>#{String(p.id).padStart(4,'0')}</td><td style={cell}>{p.full_name}</td><td style={cell}>{p.email}</td><td style={cell}>{new Date(p.created_at).toLocaleDateString('en-US')}</td><td style={cell}>{p.source}</td><td style={cell}>{p.account_status}</td></tr>)}</tbody>
+   <tbody>{shownPlayers.map(p=><tr key={p.id}><td style={{...cell,fontWeight:800}}>#{String(p.id).padStart(4,'0')}</td><td style={cell}>{p.full_name}</td><td style={cell}>{p.email}</td><td style={cell}>{new Date(p.created_at).toLocaleDateString('en-US')}</td><td style={cell}>{p.source}</td><td style={cell}>{p.source==='Game Day Quick Add' && p.account_status==='No website account' ? <span style={{color:'#f9d979',fontWeight:700}}>Pending activation</span> : p.account_status}</td></tr>)}</tbody>
   </table></div>
   <p style={{color:'#b6c3d3'}}>Showing {shownPlayers.length} of {players.length} players.</p>
  </>:<>
