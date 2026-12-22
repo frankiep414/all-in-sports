@@ -118,11 +118,14 @@ export default function HolidayRegistration() {
         {divisionEntries.filter(row => (row.registration_type === 'solo') === solo).map(row=><section key={row.id} style={{padding:16,marginBottom:16,border:'1px solid #608377',borderRadius:10}}>
           <h3>{division === 'coed' ? 'Coed' : 'Men’s'} · {solo ? 'Solo registration' : row.team_name} · {row.payment_method === 'stripe' ? 'Card' : 'Zelle'}</h3>
           {row.payment_status === 'paid' ? <p role="status">Spot confirmed. {solo || row.balance_paid_at ? 'Paid in full.' : '$125 received. Remaining balance: $375.'}</p> :
-            row.zelle_reported_at ? <p role="status">Transfer reported. We’ll email you once All In Sports verifies your {solo ? '$60 payment' : '$125 deposit'}.</p> : <>
+            <>
+              <p role="status"><strong>{solo ? 'You’ve' : row.team_name + ' has'} successfully signed up!</strong> {solo ? 'Your spot' : 'Your team’s spot'} will be reserved once All In Sports confirms your {solo ? '$60 payment' : '$125 deposit'}.</p>
+              {row.zelle_reported_at ? <p>You’ve reported your transfer. We’ll email you once it’s confirmed.</p> : <>
               <p>Send <strong>{solo ? '$60' : '$125'}</strong> to <strong style={{overflowWrap:'anywhere'}}>allinsports.imom@gmail.com</strong> in Zelle.
                 Check that the recipient is <strong>ALL IN SPORTS IMOM LLC</strong>.</p>
               <p>Include this memo: <strong>{row.zelle_memo}</strong></p>
               <button type="button" disabled={busy} style={action} onClick={()=>submit(row.id)}>I sent my {solo ? '$60 Zelle payment' : '$125 Zelle deposit'}</button>
+              </>}
             </>}
         </section>)}
         {(!solo || !soloEntry) && <form onSubmit={(event: FormEvent<HTMLFormElement>)=>{event.preventDefault();void submit();}}>
