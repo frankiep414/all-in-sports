@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
   const solo = type === 'solo';
   const amount = solo ? 6000 : 12500;
   const id = randomUUID();
-  const registration: AdminSignup & {captain_player_id:number;captain_user_id:string;activities:string[];payment_status:'pending'} = {
+  const registration: AdminSignup & {captain_player_id:number;captain_user_id:string;contact_phone:string|null;activities:string[];payment_status:'pending'} = {
     id, division, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
     contact_phone: phone || null, team_name: solo ? null : teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
