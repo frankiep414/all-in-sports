@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 function response(error: string, status: number) { return NextResponse.json({ error }, { status }); }
 function clean(v: unknown, max: number) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
@@ -27,6 +28,86 @@ async function captain(req: NextRequest) {
   if (lookupError) return response('Unable to load your Player ID. Please retry.', 503);
   if (!player || player.email?.toLowerCase() !== email) return response('Finish creating your All In Player ID.', 403);
   return { db, player, email, userId: user.id };
+}
+
+// A separate, internal alert for every newly saved live signup, not a payment confirmation.
+// Resend's registration-specific idempotency key protects retries; delivery history lets
+// administrators reconcile provider failures without changing the entrant's signup.
+type AdminSignup = {
+  id:string; division:'mens'|'coed'; registration_type:'team'|'solo';
+  contact_name:string; contact_email:string; team_name:string|null;
+  amount_cents:number; stripe_livemode:boolean;
+};
+async function notifyAdminSignup(db:ReturnType<typeof createClient<any>>, signup:AdminSignup, method:'zelle'|'stripe') {
+  if (!signup.stripe_livemode) return;
+  const to = 'allinsports.imom@gmail.com';
+  const eventKey = 'holiday-cup-admin-signup:' + signup.id;
+  let deliveryId:string|undefined;
+  try {
+    const {data:event,error:eventError} = await db.from('notification_events').upsert({
+      event_key:eventKey,event_type:'admin_reminder',
+      payload:{scope:'holiday_cup_admin_signup',holiday_registration_id:signup.id,division:signup.division,payment_method:method}
+    },{onConflict:'event_key'}).select('id').single();
+    if (eventError || !event) throw Error('Unable to record signup alert event');
+    const {data:claim,error:claimError} = await db.from('notification_deliveries').insert({
+      event_id:event.id,channel:'email',destination:to,status:'sending',provider:'resend',attempts:1
+    }).select('id').single();
+    if (claimError?.code === '23505') return;
+    if (claimError || !claim) throw Error('Unable to record signup alert delivery');
+    deliveryId = claim.id;
+  } catch (error) {
+    // Tracking failure must not prevent either the registration or the internal alert.
+    console.error('Holiday Cup admin signup alert tracking failed', signup.id);
+  }
+  const division = signup.division === 'mens' ? 'Men’s' : 'Coed';
+  const solo = signup.registration_type === 'solo';
+  const entry = solo ? 'Solo player' : 'Team';
+  const subject = 'New Holiday Giveback Cup signup — ' + division + ' ' + entry;
+  const text = [
+    'A new Holiday Giveback Cup registration was saved.',
+    'Division: ' + division,
+    'Entry: ' + entry,
+    ...(solo ? [] : ['Team: ' + (signup.team_name || '')]),
+    'Contact: ' + signup.contact_name,
+    'Email: ' + signup.contact_email,
+    'Payment method: ' + (method === 'zelle' ? 'Zelle' : 'Card / Stripe'),
+    'Payment status at signup: Pending — not reserved until payment is confirmed.',
+    (solo ? 'Solo fee due: $' : 'Deposit due: $') + (signup.amount_cents/100).toFixed(2),
+    ...(solo ? [] : ['Balance after deposit: $375']),
+    'Registration ID: ' + signup.id,
+    'Manage registrations: https://www.allinsportsnj.com/admin/holiday-giveback'
+  ].join('\n');
+  const apiKey=process.env.CARMITA_RESEND_API_KEY || process.env.RESEND_API_KEY;
+  let receiptId:string|null=null;
+  let failure='resend_not_configured';
+  let attempts=0;
+  if (apiKey) {
+    for (let i=0;i<2;i++) {
+      attempts++;
+      try {
+        const response=await fetch('https://api.resend.com/emails',{
+          method:'POST',
+          headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':eventKey},
+          body:JSON.stringify({from:'All In Sports <events@allinsportsnj.com>',to:[to],subject,text}),
+          signal:AbortSignal.timeout(6000)
+        });
+        const result=await response.json().catch(()=>({}));
+        if (response.ok && typeof result.id==='string' && result.id) { receiptId=result.id; break; }
+        failure='resend_http_'+response.status;
+        if (response.status!==429 && response.status<500) break;
+      } catch { failure='resend_timeout_or_network'; }
+    }
+  }
+  if (!receiptId) console.error('Holiday Cup admin signup email failed',signup.id,failure);
+  if (deliveryId) {
+    try {
+      const {error} = await db.from('notification_deliveries').update({
+        status:receiptId?'sent':'failed',provider_message_id:receiptId,
+        error_code:receiptId?null:failure,attempts,updated_at:new Date().toISOString()
+      }).eq('id',deliveryId);
+      if (error) console.error('Holiday Cup admin signup alert status update failed',signup.id);
+    } catch { console.error('Holiday Cup admin signup alert status update failed',signup.id); }
+  }
 }
 
 const zelleFields = 'id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
@@ -80,7 +161,7 @@ export async function POST(req: NextRequest) {
   const solo = type === 'solo';
   const amount = solo ? 6000 : 12500;
   const id = randomUUID();
-  const registration = {
+  const registration: AdminSignup & {captain_player_id:number;captain_user_id:string;contact_phone:string|null;activities:string[];payment_status:'pending'} = {
     id, division, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
     contact_phone: phone || null, team_name: solo ? null : teamName,
     activities, amount_cents: amount, payment_status: 'pending', stripe_livemode: live
@@ -137,12 +218,14 @@ export async function POST(req: NextRequest) {
       return response(duplicateMessage,409);
     }
     if (error) return response('Unable to create Zelle registration.',503);
+    if (live) after(() => notifyAdminSignup(db, registration, 'zelle'));
     return NextResponse.json({registration:data});
   }
   if (!(live ? /^(sk_live_|rk_live_)/.test(stripeKey || '') : /^(sk_test_|rk_test_)/.test(stripeKey || '')) || !process.env.CARMITA_RESEND_API_KEY || !process.env.CARMITA_STRIPE_WEBHOOK_SECRET || !siteUrl || !/^https:\/\//.test(siteUrl) || (live && new URL(siteUrl).hostname !== 'allinsportsnj.com' && live && new URL(siteUrl).hostname !== 'www.allinsportsnj.com')) return response('Checkout is not configured.', 503);
   const {error:insertError} = await db.from('holiday_giveback_registrations').insert(registration);
   if (insertError?.code === '23505') return response(duplicateMessage,409);
   if (insertError) { console.error('Holiday Giveback registration insert failed', { code: insertError.code }); return response('Unable to start registration.', 503); }
+  if (live) after(() => notifyAdminSignup(db, registration, 'stripe'));
   try {
     const params = new URLSearchParams({
       mode: 'payment',
