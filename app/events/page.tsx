@@ -21,7 +21,7 @@ export default function Page() {
             <h2 style={{fontSize:'clamp(26px,4vw,44px)',margin:'12px 0'}}>Holiday Giveback Cup</h2>
             <p>Sat, Dec 26 · 9 AM–1 PM · SoFive Meadowlands</p>
             <p>$2,000 cash prize · Toy drive for Eva’s Village</p>
-            <strong style={{color:'#ffe098'}}>{open ? 'Register · $60 solo or $500 per team ($125 deposit) →' : 'View event →'}</strong>
+            <strong style={{color:'#ffe098'}}>{open ? 'Register · $50 solo or $500 per team ($125 deposit) →' : 'View event →'}</strong>
           </div>
         </Link>
         <h2 style={{marginTop:40}}>Past events</h2>
