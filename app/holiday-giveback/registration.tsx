@@ -9,7 +9,7 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 
 type ZelleRegistration = {
   id: string; division: 'coed' | 'mens'; registration_type: 'solo' | 'team'; payment_method: string; team_name: string | null; zelle_memo: string; zelle_reported_at: string | null;
-  payment_status: string; balance_paid_at: string | null;
+  payment_status: string; balance_paid_at: string | null; amount_cents: number;
 };
 
 export default function HolidayRegistration() {
@@ -104,10 +104,10 @@ export default function HolidayRegistration() {
           setSolo(mode === 'solo');
           setError('');
           sessionStorage.setItem('cup-mode',mode);
-        }}/> {mode === 'solo' ? 'Solo player · $60' : 'Team · $500'}
+        }}/> {mode === 'solo' ? 'Solo player · $50' : 'Team · $500'}
       </label>)}
     </fieldset>
-    {solo ? <p style={{marginBottom:16}}>Pay $60 in full. All In Sports will assign you to a team in your selected division.</p> :
+    {solo ? <p style={{marginBottom:16}}>Pay $50 in full. All In Sports will assign you to a team in your selected division.</p> :
     <p style={{marginBottom:16}}><strong>$500 per team</strong> · Pay $125 now to reserve your spot. The remaining $375 is due before the tournament.</p>}
     {!division ? <p>Select Coed or Men’s above to continue.</p> : status === 'checking' ? <p role="status">Checking your account…</p> :
       status === 'error' ? <p role="alert">Couldn’t load your profile. <a href="/holiday-giveback#register" onClick={e=>{e.preventDefault();window.location.reload()}}>Retry</a></p> :
@@ -119,12 +119,12 @@ export default function HolidayRegistration() {
           <h3>{division === 'coed' ? 'Coed' : 'Men’s'} · {solo ? 'Solo registration' : row.team_name} · {row.payment_method === 'stripe' ? 'Card' : 'Zelle'}</h3>
           {row.payment_status === 'paid' ? <p role="status">Spot confirmed. {solo || row.balance_paid_at ? 'Paid in full.' : '$125 received. Remaining balance: $375.'}</p> :
             <>
-              <p role="status"><strong>{solo ? 'You’ve' : row.team_name + ' has'} successfully signed up!</strong> {solo ? 'Your spot' : 'Your team’s spot'} will be reserved once All In Sports confirms your {solo ? '$60 payment' : '$125 deposit'}.</p>
+              <p role="status"><strong>{solo ? 'You’ve' : row.team_name + ' has'} successfully signed up!</strong> {solo ? 'Your spot' : 'Your team’s spot'} will be reserved once All In Sports confirms your {solo ? `$${row.amount_cents / 100} payment` : '$125 deposit'}.</p>
               {row.zelle_reported_at ? <p>You’ve reported your transfer. We’ll email you once it’s confirmed.</p> : <>
-              <p>Send <strong>{solo ? '$60' : '$125'}</strong> to <strong style={{overflowWrap:'anywhere'}}>allinsports.imom@gmail.com</strong> in Zelle.
+              <p>Send <strong>{solo ? `$${row.amount_cents / 100}` : '$125'}</strong> to <strong style={{overflowWrap:'anywhere'}}>allinsports.imom@gmail.com</strong> in Zelle.
                 Check that the recipient is <strong>ALL IN SPORTS IMOM LLC</strong>.</p>
               <p>Include this memo: <strong>{row.zelle_memo}</strong></p>
-              <button type="button" disabled={busy} style={action} onClick={()=>submit(row.id)}>I sent my {solo ? '$60 Zelle payment' : '$125 Zelle deposit'}</button>
+              <button type="button" disabled={busy} style={action} onClick={()=>submit(row.id)}>I sent my {solo ? `$${row.amount_cents / 100} Zelle payment` : '$125 Zelle deposit'}</button>
               </>}
             </>}
         </section>)}
@@ -138,7 +138,7 @@ export default function HolidayRegistration() {
           <label style={{display:'block',padding:4}}><input type="radio" name="method" checked={method==='stripe'} onChange={()=>setMethod('stripe')}/> Card via Stripe</label>
           <label style={{display:'block',padding:4}}><input type="radio" name="method" checked={method==='zelle'} onChange={()=>setMethod('zelle')}/> Zelle transfer</label>
         </fieldset>
-        <button type="submit" disabled={busy} style={action}>{busy ? 'Please wait…' : method === 'stripe' ? (solo ? 'Pay $60 by card' : 'Pay $125 by card') : 'Get Zelle instructions'}</button>
+        <button type="submit" disabled={busy} style={action}>{busy ? 'Please wait…' : method === 'stripe' ? (solo ? 'Pay $50 by card' : 'Pay $125 by card') : 'Get Zelle instructions'}</button>
 
         <p style={{marginTop:12,fontSize:14}}>{method === 'stripe' ? 'Your spot is confirmed once Stripe verifies your payment.' : 'All In Sports confirms your spot after verifying your transfer.'}</p>
       </form>}
