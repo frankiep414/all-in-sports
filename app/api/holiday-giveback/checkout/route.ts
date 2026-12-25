@@ -110,7 +110,7 @@ async function notifyAdminSignup(db:ReturnType<typeof createClient<any>>, signup
   }
 }
 
-const zelleFields = 'id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at';
+const zelleFields = 'id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,amount_cents';
 
 export async function GET(req: NextRequest) {
   const account = await captain(req);
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
       (type === 'team' && !teamName))
     return response('Please complete all required fields.', 400);
   const solo = type === 'solo';
-  const amount = solo ? 6000 : 12500;
+  const amount = solo ? 5000 : 12500;
   const id = randomUUID();
   const registration: AdminSignup & {captain_player_id:number;captain_user_id:string;contact_phone:string|null;activities:string[];payment_status:'pending'} = {
     id, division, captain_player_id: player.id, captain_user_id: userId, registration_type: type, contact_name: name, contact_email: email,
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
     ? 'A solo entry already exists for this account. Check both divisions or contact All In Sports to change divisions.'
     : 'A Zelle entry already exists for this team name. Check both divisions or use a distinct team name.';
   const entries = () => db.from('holiday_giveback_registrations')
-    .select('id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,stripe_checkout_session_id,created_at')
+    .select('id,division,registration_type,payment_method,team_name,zelle_memo,zelle_reported_at,payment_status,balance_paid_at,amount_cents,stripe_checkout_session_id,created_at')
     .eq('captain_user_id',userId).eq('stripe_livemode',live).eq('registration_type',type).eq('division',division);
   const {data: existing, error: lookupError} = solo
     ? await entries().maybeSingle()

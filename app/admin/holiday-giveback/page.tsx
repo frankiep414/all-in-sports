@@ -96,7 +96,7 @@ export default function HolidayAdminPage() {
   return <main style={{ minHeight: '100vh', background: '#0c1018', color: '#fff', padding: '30px max(20px, 4vw)' }}>
     <Link href="/holiday-giveback" style={{ color: '#e2b8ff' }}>← Back to tournament</Link>
     <h1>Holiday Giveback Cup · Registrations</h1>
-    <p>Verify Zelle payments using the memo. Solo players pay $60 in full. Teams pay a $125 deposit. Stripe confirms card payments. Record the $375 balance here after collecting it separately. Records are separated by Stripe payment mode (live in Production, test in Preview).</p>
+    <p>Verify Zelle payments using the memo. New solo registrations are $50; verify each registration’s recorded amount. Teams pay a $125 deposit. Stripe confirms card payments. Record the $375 balance here after collecting it separately. Records are separated by Stripe payment mode (live in Production, test in Preview).</p>
     {!signedIn && <section style={{ maxWidth: 430, padding: 24, margin: '22px 0', border: '1px solid #394357', borderRadius: 14, background: '#141c29' }}>
       <h2 style={{ marginTop: 0 }}>Admin sign in</h2>
       <p>Use the email associated with your authorized All In Sports admin account.</p>

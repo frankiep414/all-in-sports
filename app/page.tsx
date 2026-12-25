@@ -639,7 +639,7 @@ if (pickupReturn) window.location.replace(pickupReturn);
         <img src="/holiday-giveback-divisions.webp" alt="" width="52" height="65" style={{borderRadius:5}} />
         <span style={{whiteSpace:'normal'}}>
           <strong style={{color:'#ffe098'}}>Holiday Giveback Cup · Dec 26</strong>
-          <small style={{color:'white'}}>Coed &amp; Men’s 5v5 · $500 team · $60 solo</small>
+          <small style={{color:'white'}}>Coed &amp; Men’s 5v5 · $500 team · $50 solo</small>
         </span>
         <ArrowRight size={20} aria-hidden="true" />
       </a>
