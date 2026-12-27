@@ -15,13 +15,13 @@ export default function Page() {
         <h2 style={{fontSize:'clamp(20px,3vw,30px)',color:'#95d9ff',margin:'10px 0'}}>Parties & Community</h2>
         <p style={{fontSize:16,lineHeight:1.5,color:'#b8c1d0',maxWidth:730}}>All In Sports brings people together through private group events, celebrations, and community activities. Details and availability are shared directly with our team.</p>
         <Link href="/holiday-giveback" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:24,background:'#07382b',color:'#fff',padding:24,borderRadius:20,textDecoration:'none'}}>
-          <img src="/holiday-giveback-divisions.webp" width="200" height="250" alt="Holiday Giveback Cup flyer" style={{borderRadius:10}}/>
+          <img src={open ? "/holiday-giveback-divisions.webp" : "/holiday-giveback-2026-champions.webp"} width={200} height={open ? 250 : 105} alt={open ? "Holiday Giveback Cup flyer" : "TNLU and Gooners FC, 2026 Holiday Giveback Cup champions"} style={{borderRadius:10,objectFit:"contain",maxWidth:"100%",height:"auto"}}/>
           <div style={{flex:'1 1 270px'}}>
             <strong style={{color:'#ffe098'}}>{open ? 'REGISTRATION OPEN' : 'PAST EVENT'} · COED &amp; MEN’S 5V5</strong>
             <h2 style={{fontSize:'clamp(26px,4vw,44px)',margin:'12px 0'}}>Holiday Giveback Cup</h2>
             <p>Sat, Dec 26 · 9 AM–1 PM · SoFive Meadowlands</p>
-            <p>$2,000 cash prize · Toy drive for Eva’s Village</p>
-            <strong style={{color:'#ffe098'}}>{open ? 'Register · $50 solo or $500 per team ($125 deposit) →' : 'View event →'}</strong>
+            <p>{open ? '$2,000 cash prize · Toy drive for Eva’s Village' : '12 teams · TNLU and Gooners FC crowned champions'}</p>
+            <strong style={{color:'#ffe098'}}>{open ? 'Register · $50 solo or $500 per team ($125 deposit) →' : 'View event recap →'}</strong>
           </div>
         </Link>
         <h2 style={{marginTop:40}}>Past events</h2>

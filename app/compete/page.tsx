@@ -28,17 +28,24 @@ export default function Page() {
           })}
         </div>
         <section style={{marginTop:36}} aria-labelledby="tournaments-heading">
-          <h2 id="tournaments-heading" style={{fontSize:28,margin:'0 0 18px'}}>Upcoming Tournaments</h2>
+          <h2 id="tournaments-heading" style={{fontSize:28,margin:'0 0 18px'}}>Past tournaments</h2>
+          <article style={{border:'1px solid #386b56',borderRadius:18,padding:'clamp(20px,4vw,32px)',background:'#10251e',marginBottom:18}}>
+            <p style={{color:'#73e7c5',fontWeight:800,fontSize:13,letterSpacing:1.5,marginTop:0}}>CHARITY TOURNAMENT · EVENT COMPLETE</p>
+            <h3 style={{fontSize:'clamp(25px,4vw,34px)',margin:'8px 0 12px'}}>Holiday Giveback Cup</h3>
+            <p style={{color:'#c0d5cf'}}>December 26, 2026 · SoFive Meadowlands · 12 teams</p>
+            <p>Congratulations to TNLU (Coed) and Gooners FC (Men’s).</p>
+            <Link href="/holiday-giveback" style={{display:'inline-block',marginTop:14,padding:'13px 20px',borderRadius:10,background:'#73e7c5',color:'#081a13',fontWeight:800,textDecoration:'none'}}>VIEW EVENT RECAP →</Link>
+          </article>
           <article style={{border:'1px solid #6c5364',borderRadius:18,padding:'clamp(20px,4vw,32px)',background:'#17151d'}}>
-            <p style={{color:'#ffb2c9',fontWeight:800,fontSize:13,letterSpacing:1.5,marginTop:0}}>CHARITY TOURNAMENT · REGISTRATION OPEN</p>
+            <p style={{color:'#ffb2c9',fontWeight:800,fontSize:13,letterSpacing:1.5,marginTop:0}}>CHARITY TOURNAMENT · REGISTRATION CLOSED</p>
             <h3 style={{fontSize:'clamp(25px,4vw,34px)',margin:'8px 0 12px'}}>Play for Carmita</h3>
-            <p style={{color:'#d9d0d9',lineHeight:1.65}}>A coed 7v7 charity soccer tournament bringing family, friends and the community together in support of the Brain Aneurysm Foundation.</p>
+            <p style={{color:'#d9d0d9',lineHeight:1.65}}>A coed 7v7 charity soccer tournament that brought family, friends and the community together in support of the Brain Aneurysm Foundation.</p>
             <p><strong>Date:</strong> Saturday, October 31, 2026</p>
             <p><strong>Time:</strong> 9:00 AM–1:00 PM</p>
             <p><strong>Location:</strong> Harrison High School · Harrison, NJ</p>
             <p><strong>Soccer:</strong> Coed 7v7 · $250 per team or $25 per individual</p>
             <p style={{color:'#d9d0d9',fontSize:14}}>Also featuring a 2-mile fun run, 1-mile walk and family activities.</p>
-            <Link href="/play-for-carmita" style={{display:'inline-block',marginTop:14,padding:'13px 20px',borderRadius:10,background:'#ffb2c9',color:'#21121a',fontWeight:800,textDecoration:'none'}}>VIEW EVENT & REGISTER →</Link>
+            <Link href="/play-for-carmita" style={{display:'inline-block',marginTop:14,padding:'13px 20px',borderRadius:10,background:'#ffb2c9',color:'#21121a',fontWeight:800,textDecoration:'none'}}>VIEW EVENT ARCHIVE →</Link>
           </article>
         </section>
         <p style={{color:'#b8c1d0',marginTop:40}}>Want to know when the next opportunity is available? Reach out through our <Link href="/#community" style={{color:'#95d9ff'}}>community section</Link>.</p>
