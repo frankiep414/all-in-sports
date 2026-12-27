@@ -3,6 +3,20 @@ import { Trophy, ArrowLeft } from 'lucide-react';
 const champions = [
   {
     year: '2026',
+    season: 'Holiday Giveback Cup',
+    competition: 'Coed',
+    team: 'TNLU',
+    image: '/history/2026-holiday-giveback-coed-tnlu.webp',
+  },
+  {
+    year: '2026',
+    season: 'Holiday Giveback Cup',
+    competition: "Men's",
+    team: 'Gooners FC',
+    image: '/history/2026-holiday-giveback-mens-gooners-fc.webp',
+  },
+  {
+    year: '2026',
     season: 'Summer',
     competition: 'Coed League',
     team: 'They Not Like Us',
